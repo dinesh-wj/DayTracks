@@ -150,7 +150,6 @@ kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-b
   .flowmotto.pop{animation:popin .5s ease-out}
   @keyframes popin{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
 }
-.sleepbox{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--sleep);border-radius:12px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .qlabel{font-size:13px;color:var(--muted);font-weight:600}
 .qual{display:inline-flex;gap:4px}
 .qual button{width:32px;padding:6px 0;font-family:var(--mono)}
@@ -189,20 +188,6 @@ footer{font-size:13px;color:var(--muted)}
   <div class="syncbar" id="sync" aria-live="polite"></div>
 
   <div class="stats" id="stats"></div>
-
-  <section class="sleepbox" id="sleepBox" aria-labelledby="sleepTitle">
-    <div class="planhead">
-      <h2 id="sleepTitle">Sleep</h2>
-      <span class="note" id="sleepNow"></span>
-    </div>
-    <div class="tplmeta">
-      <span class="qlabel" id="qNowLbl">How did you sleep? (optional)</span>
-      <span class="qual" id="qNow" role="radiogroup" aria-labelledby="qNowLbl">
-        <button type="button" role="radio" data-q="1" aria-checked="false" title="Very poor">1</button><button type="button" role="radio" data-q="2" aria-checked="false" title="Poor">2</button><button type="button" role="radio" data-q="3" aria-checked="false" title="OK">3</button><button type="button" role="radio" data-q="4" aria-checked="false" title="Good">4</button><button type="button" role="radio" data-q="5" aria-checked="false" title="Great">5</button>
-      </span>
-    </div>
-    <p class="note">Worked out for you: bedtime is when you started the previous day’s <strong>Sleep</strong> milestone, and wake time is when you started the day’s <strong>Wake up</strong> milestone. Times after midnight count as the same day. Hours slept show as a striped bar at the start of each day’s track.</p>
-  </section>
 
   <section class="flowbox" aria-labelledby="flowTitle">
     <div class="flowmain">
@@ -453,7 +438,7 @@ function applyRemote(key, body){
 }
 function afterRemote(){
   if(!draft || !tplById(editId) || !isDirty()) draft = null;
-  persistLocal(); renderPlan(); renderFlow(); renderSleepNow(); if(!popCtx){ render(); renderTrend(); renderSleepStats(); }
+  persistLocal(); renderPlan(); renderFlow(); if(!popCtx){ render(); renderTrend(); renderSleepStats(); }
 }
 
 async function pull(){
@@ -826,7 +811,7 @@ function setEntry(k, id, entry){
   day.plan = k >= todayKey() ? clone(tplFor(k).items) : (day.plan && day.plan.length ? day.plan : clone(tplFor(k).items));
   state.days[k] = day;
   saveDoc('d-'+k, day);
-  render(); renderSleepNow(); renderSleepStats();
+  render(); renderSleepStats();
 }
 pop.addEventListener('click', ev=>{
   const b = ev.target.closest('button'); if(!b || !popCtx || popCtx.flow || popCtx.sleep || !b.dataset.a) return;
@@ -1312,33 +1297,12 @@ function sleepBandSVG(k, xs, t0, t1){
   return s;
 }
 
-function renderQual(){
-  const d = state.days[todayKey()], q = (d && d.sleepQ) || 0;
-  document.querySelectorAll('#qNow button').forEach(b => { const on = +b.dataset.q === q; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
-}
-function renderSleepNow(){
-  const tk = todayKey(), sl = sleepFor(tk), el = document.getElementById('sleepNow');
-  if(sl) el.innerHTML = `Last night: <strong>${fmtHM(sleepMins(sl))}</strong> (${fmt12(toMin(sl.bed))} – ${fmt12(toMin(sl.wake))})${sl.q?` · quality ${sl.q}/5`:''}`;
-  else {
-    const bed = startedAt(addDays(tk,-1), BED_RX), wake = startedAt(tk, WAKE_RX), need = [];
-    if(!bed) need.push('yesterday’s Sleep milestone');
-    if(!wake) need.push('today’s Wake up milestone');
-    el.textContent = need.length ? `Log ${need.join(' and ')} as started to see last night’s sleep.` : 'Those times don’t look like a night’s sleep. Check the Sleep and Wake up times.';
-  }
-  renderQual();
-}
 function saveSleep(k, bed, wake){
   const d = editDay(k); d.sleep = {bed, wake}; putDay(k, d);
-  renderSleepNow(); renderSleepStats(); render();
+  renderSleepStats(); render();
 }
-function deleteSleep(k){ const d = editDay(k); delete d.sleep; putDay(k, d); renderSleepNow(); renderSleepStats(); render(); }
+function deleteSleep(k){ const d = editDay(k); delete d.sleep; putDay(k, d); renderSleepStats(); render(); }
 
-document.getElementById('qNow').addEventListener('click', ev => {
-  const b = ev.target.closest('[data-q]'); if(!b) return;
-  const k = todayKey(), d = editDay(k), q = +b.dataset.q;
-  if(d.sleepQ === q) delete d.sleepQ; else d.sleepQ = q;
-  putDay(k, d); renderSleepNow(); renderSleepStats(); render();
-});
 
 function openSleepPop(k, anchor){
   const sl = sleepFor(k); if(!sl) return;
@@ -1596,7 +1560,7 @@ importFile.onchange = async ()=>{
 
 /* ---------- start ---------- */
 loadLocal();
-renderPlan(); render(); renderFlow(); renderTrend(); renderSleepNow(); renderSleepStats(); statusDefault(); startSync();
+renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); statusDefault(); startSync();
 setInterval(()=>{ if(!popCtx) render(); }, 60000);
 
 })();
