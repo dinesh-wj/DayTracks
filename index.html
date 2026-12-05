@@ -237,6 +237,33 @@ textarea:focus{border-color:var(--accent);outline:none}
 .dchip.tag{border-color:var(--late);color:var(--late)}
 .rowhead .date{cursor:pointer;border-bottom:1px dashed transparent}
 .rowhead .date:hover{border-bottom-color:var(--accent);color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{font-family:var(--display);font-size:16px;font-weight:700;color:var(--muted);text-decoration:none;padding:10px 16px;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{color:var(--accent);border-bottom-color:var(--accent)}
+.view{display:flex;flex-direction:column;gap:20px}
+.view[hidden],.tlnav[hidden]{display:none!important}
+.trkleft{display:flex;align-items:center;gap:10px;font-size:13px}
+.trkleft .bar{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--c) 15%,var(--bg));overflow:hidden}
+.trkleft .bar span{display:block;height:100%;background:var(--c)}
+.trkleft strong{color:var(--c)}
+.trklog{display:inline-flex;gap:4px;align-items:center;margin-left:auto}
+.trklog input,.trkfoot input{font-size:12px;padding:3px 6px}
+.trkfoot{align-items:center}
+.trkfoot label{display:inline-flex;align-items:center;gap:6px}
+.trk .nav button{white-space:nowrap}
+.trkmsg{flex-basis:100%}
+.hc:not(.on):not(.off):not(.fut){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.heat.big .hc{width:16px;height:16px}
+.histbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.histbar input[type=search]{flex:1 1 240px}
+.hist{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 0}
+.hmonth{position:sticky;top:0;background:var(--surface);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 14px 4px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:7px 14px;font-weight:400;font-size:14px}
+.hrow:hover{background:color-mix(in srgb,var(--accent) 7%,var(--surface));color:var(--ink)!important}
+.hrow .hdate{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:62px}
+.hrow .htext{flex:1}
+.more{margin:8px 14px}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -250,20 +277,23 @@ footer{font-size:13px;color:var(--muted)}
       <p class="sub">Each day is a line of milestones. Each milestone is tracked by its start time. Your actual path rides the line when you start on time, dips below it when you start late, and drops to the bottom lane when you miss one. Click any milestone to log it.</p>
     </div>
     <div class="nav">
-      <button id="prev" aria-label="Show the previous 7 days">‹ Earlier</button>
-      <span class="range" id="range"></span>
-      <button id="next" aria-label="Show the next 7 days">Later ›</button>
-      <button id="gotoday">Today</button>
+      <button id="prev" class="tlnav" aria-label="Show the previous 7 days">‹ Earlier</button>
+      <span class="range tlnav" id="range"></span>
+      <button id="next" class="tlnav" aria-label="Show the next 7 days">Later ›</button>
+      <button id="gotoday" class="tlnav">Today</button>
       <button id="themeBtn" aria-pressed="false" title="Switch between light and dark">Dark mode</button>
     </div>
   </div>
 
   <div class="syncbar" id="sync" aria-live="polite"></div>
 
-  <nav class="jump" aria-label="Sections">
-    <a href="#board">Timeline</a><a href="#journalBox">Journal</a><a href="#trackersBox">Trackers</a><a href="#eventsBox">Life events</a><a href="#buyBox">Bought</a><a href="#trendTitle">Flow</a><a href="#sleepStatsTitle">Sleep</a><a href="#planTitle">Plan</a>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <a role="tab" href="#flow" data-view="flow" id="tab-flow">Flow &amp; milestones</a>
+    <a role="tab" href="#sleep" data-view="sleep" id="tab-sleep">Sleep insights</a>
+    <a role="tab" href="#journal" data-view="journal" id="tab-journal">Journal</a>
   </nav>
 
+  <div class="view" data-view="flow" id="view-flow">
   <div class="stats" id="stats"></div>
 
   <section class="flowbox" aria-labelledby="flowTitle">
@@ -318,6 +348,78 @@ footer{font-size:13px;color:var(--muted)}
 
   <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
 
+  <section class="planbox" aria-labelledby="trendTitle">
+    <div class="planhead">
+      <h2 id="trendTitle">Flow trend</h2>
+      <select id="trendRange" class="tplpick" aria-label="Chart range">
+        <option value="today">Today (by hour)</option>
+        <option value="7d" selected>Last 7 days</option>
+        <option value="30d">Last month</option>
+        <option value="3m">Last 3 months (by week)</option>
+        <option value="year">Last year (by month)</option>
+        <option value="thisyear">This year (by month)</option>
+      </select>
+    </div>
+    <div id="trend"></div>
+  </section>
+
+  <section class="planbox" aria-labelledby="planTitle">
+    <div class="planhead">
+      <h2 id="planTitle">Plan templates</h2>
+      <div class="nav">
+        <button id="newTpl">New template</button>
+        <button id="dupTpl">Duplicate this template</button>
+      </div>
+    </div>
+    <div class="tpltabs" id="tplTabs" role="tablist" aria-label="Templates"></div>
+    <div class="tplmeta">
+      <label for="tplName">Name</label>
+      <input id="tplName" type="text" placeholder="e.g. WFH, WFO, Weekend">
+      <button id="setDefault">Make this the default</button>
+      <button id="delTpl">Delete template</button>
+    </div>
+    <p class="note">The default plan is used on any day you haven't picked a template for. To pick one, use the menu beside a day's date. Past days keep the plan they had when you logged them. <span id="planDirty"></span></p>
+    <div class="planlist" id="planList"></div>
+    <div class="nav">
+      <button id="addItem">Add milestone</button>
+      <button id="discardPlan" hidden>Discard changes</button>
+      <button id="savePlan" class="primary">Save template</button>
+    </div>
+  </section>
+
+  <section class="planbox" aria-labelledby="dataTitle">
+    <h2 id="dataTitle">Delete entries</h2>
+    <p class="note">This removes what you logged on those days, including journal entries, tracker check-ins, sleep, flow blocks, distractions and wins, and syncs to all your devices. Your plan templates are kept. It can’t be undone, so download a backup first if you might want the entries back. To clear one day, use <strong>Clear day</strong> beside its date; to clear one milestone, click it and choose <strong>Clear</strong>.</p>
+    <div class="tplmeta">
+      <label for="delFrom">From</label><input type="date" id="delFrom">
+      <label for="delTo">To</label><input type="date" id="delTo">
+      <button id="delRange" class="danger">Delete entries in this range</button>
+      <button id="delAll" class="danger">Delete all entries</button>
+    </div>
+    <p class="note" id="delMsg" aria-live="polite"></p>
+  </section>
+  </div>
+
+  <div class="view" data-view="sleep" id="view-sleep" hidden>
+  <section class="planbox" aria-labelledby="sleepStatsTitle">
+    <div class="planhead">
+      <h2 id="sleepStatsTitle">Sleep insights</h2>
+      <span class="tplmeta"><label for="slTarget">Sleep target (hours)</label><input type="number" id="slTarget" min="4" max="12" step="0.5" value="7.5" style="width:80px"></span>
+    </div>
+    <div class="stats" id="sleepTiles"></div>
+    <h3 class="rech">How long you slept</h3>
+    <div id="sleepChart"></div>
+    <div class="legend" id="sleepLegend"></div>
+    <h3 class="rech">When you went to sleep</h3>
+    <div id="bedChart"></div>
+    <div class="legend" id="bedLegend"></div>
+    <h3 class="rech">Suggestions from your last two weeks</h3>
+    <ul class="recs" id="sleepRecs"></ul>
+    <p class="note">These are general habits drawn from your own numbers, not medical advice.</p>
+  </section>
+  </div>
+
+  <div class="view" data-view="journal" id="view-journal" hidden>
   <section class="lifebox jbox" id="journalBox" aria-labelledby="jTitle">
     <div class="planhead">
       <h2 id="jTitle">Journal</h2>
@@ -357,21 +459,39 @@ footer{font-size:13px;color:var(--muted)}
     </div>
   </section>
 
+  <section class="lifebox" id="helpBox" aria-labelledby="helpTitle">
+    <div class="planhead"><h2 id="helpTitle">Helping others</h2><span class="note">Goal: help at least one person every day</span></div>
+    <div class="stats" id="helpTiles"></div>
+    <div id="helpHeat"></div>
+    <div class="histbar">
+      <input type="search" id="helpSearch" placeholder="Search who you helped…" aria-label="Search helped entries">
+      <span class="note" id="helpCount"></span>
+    </div>
+    <div class="hist" id="helpHist"></div>
+  </section>
+
   <section class="lifebox" id="trackersBox" aria-labelledby="trkTitle">
     <div class="planhead"><h2 id="trkTitle">Trackers</h2></div>
     <div class="trkgrid" id="trkList"></div>
     <form id="trkForm" class="tplmeta">
       <label for="trkName">New tracker</label><input id="trkName" type="text" placeholder="e.g. Gym, Angamardana">
       <label for="trkStart">Started</label><input id="trkStart" type="date">
+      <label for="trkEnd">Ends (optional)</label><input id="trkEnd" type="date" title="For example when a gym membership runs out">
       <span class="swatches" id="trkColors" aria-label="Colour"></span>
       <button type="submit" class="primary">Start tracking</button>
     </form>
-    <p class="note">Tick a tracker in the journal for any day, or click squares in its calendar to fill in past days.</p>
+    <p class="note">Forgot a day? Pick the date under a tracker and press <strong>Log</strong>, or click a square in its calendar. Give a tracker an end date (like when a membership runs out) to see the days left.</p>
   </section>
 
   <section class="lifebox" id="eventsBox" aria-labelledby="evTitle">
     <div class="planhead"><h2 id="evTitle">Life events</h2><span class="note">From “What happened” entries with a tag</span></div>
     <div class="evgrid" id="evList"></div>
+    <div class="histbar">
+      <input type="search" id="hapSearch" placeholder="Search what happened…" aria-label="Search what happened">
+      <select id="hapTag" class="tplpick" aria-label="Filter by tag"><option value="">All tags</option></select>
+      <span class="note" id="hapCount"></span>
+    </div>
+    <div class="hist" id="hapHist"></div>
   </section>
 
   <section class="lifebox" id="buyBox" aria-labelledby="buyTitle">
@@ -384,74 +504,7 @@ footer{font-size:13px;color:var(--muted)}
       <button type="submit" class="primary">Add</button>
     </form>
   </section>
-
-  <section class="planbox" aria-labelledby="trendTitle">
-    <div class="planhead">
-      <h2 id="trendTitle">Flow trend</h2>
-      <select id="trendRange" class="tplpick" aria-label="Chart range">
-        <option value="today">Today (by hour)</option>
-        <option value="7d" selected>Last 7 days</option>
-        <option value="30d">Last month</option>
-        <option value="3m">Last 3 months (by week)</option>
-        <option value="year">Last year (by month)</option>
-        <option value="thisyear">This year (by month)</option>
-      </select>
-    </div>
-    <div id="trend"></div>
-  </section>
-
-  <section class="planbox" aria-labelledby="sleepStatsTitle">
-    <div class="planhead">
-      <h2 id="sleepStatsTitle">Sleep insights</h2>
-      <span class="tplmeta"><label for="slTarget">Sleep target (hours)</label><input type="number" id="slTarget" min="4" max="12" step="0.5" value="7.5" style="width:80px"></span>
-    </div>
-    <div class="stats" id="sleepTiles"></div>
-    <h3 class="rech">How long you slept</h3>
-    <div id="sleepChart"></div>
-    <div class="legend" id="sleepLegend"></div>
-    <h3 class="rech">When you went to sleep</h3>
-    <div id="bedChart"></div>
-    <div class="legend" id="bedLegend"></div>
-    <h3 class="rech">Suggestions from your last two weeks</h3>
-    <ul class="recs" id="sleepRecs"></ul>
-    <p class="note">These are general habits drawn from your own numbers, not medical advice.</p>
-  </section>
-
-  <section class="planbox" aria-labelledby="planTitle">
-    <div class="planhead">
-      <h2 id="planTitle">Plan templates</h2>
-      <div class="nav">
-        <button id="newTpl">New template</button>
-        <button id="dupTpl">Duplicate this template</button>
-      </div>
-    </div>
-    <div class="tpltabs" id="tplTabs" role="tablist" aria-label="Templates"></div>
-    <div class="tplmeta">
-      <label for="tplName">Name</label>
-      <input id="tplName" type="text" placeholder="e.g. WFH, WFO, Weekend">
-      <button id="setDefault">Make this the default</button>
-      <button id="delTpl">Delete template</button>
-    </div>
-    <p class="note">The default plan is used on any day you haven't picked a template for. To pick one, use the menu beside a day's date. Past days keep the plan they had when you logged them. <span id="planDirty"></span></p>
-    <div class="planlist" id="planList"></div>
-    <div class="nav">
-      <button id="addItem">Add milestone</button>
-      <button id="discardPlan" hidden>Discard changes</button>
-      <button id="savePlan" class="primary">Save template</button>
-    </div>
-  </section>
-
-  <section class="planbox" aria-labelledby="dataTitle">
-    <h2 id="dataTitle">Delete entries</h2>
-    <p class="note">This removes what you logged on those days, including journal entries, tracker check-ins, sleep, flow blocks, distractions and wins, and syncs to all your devices. Your plan templates are kept. It can’t be undone, so download a backup first if you might want the entries back. To clear one day, use <strong>Clear day</strong> beside its date; to clear one milestone, click it and choose <strong>Clear</strong>.</p>
-    <div class="tplmeta">
-      <label for="delFrom">From</label><input type="date" id="delFrom">
-      <label for="delTo">To</label><input type="date" id="delTo">
-      <button id="delRange" class="danger">Delete entries in this range</button>
-      <button id="delAll" class="danger">Delete all entries</button>
-    </div>
-    <p class="note" id="delMsg" aria-live="polite"></p>
-  </section>
+  </div>
 
   <footer class="planhead">
     <span id="saveStatus">Loading your days…</span>
@@ -1684,7 +1737,7 @@ document.getElementById('jToday').onclick = () => jGo(todayKey());
 document.getElementById('jPick').addEventListener('change', ev => { if(ev.target.value) jGo(ev.target.value); });
 document.getElementById('jHelpForm').addEventListener('submit', ev => {
   ev.preventDefault(); const i = document.getElementById('jHelpIn'), t = i.value.trim(); if(!t) { i.focus(); return; }
-  const d = editDay(jKey); d.help = (d.help||[]).concat([{id:newId('h'), t}]); putDay(jKey, d); i.value = ''; renderJournal(); render();
+  const d = editDay(jKey); d.help = (d.help||[]).concat([{id:newId('h'), t}]); putDay(jKey, d); i.value = ''; renderJournal(); renderHelp(); render();
 });
 document.getElementById('jHapForm').addEventListener('submit', ev => {
   ev.preventDefault();
@@ -1694,11 +1747,11 @@ document.getElementById('jHapForm').addEventListener('submit', ev => {
   if(kind !== 'note' && !tag){ msg.textContent = 'Give it a tag (like Fever) so it can be counted.'; document.getElementById('jTag').focus(); return; }
   msg.textContent = '';
   const d = editDay(jKey); d.happen = (d.happen||[]).concat([{id:newId('x'), tag, kind, t}]); putDay(jKey, d);
-  document.getElementById('jHapIn').value = ''; document.getElementById('jTag').value = ''; renderJournal(); renderEvents(); render();
+  document.getElementById('jHapIn').value = ''; document.getElementById('jTag').value = ''; renderJournal(); renderEvents(); renderHapHist(); render();
 });
 document.getElementById('journalBox').addEventListener('click', ev => {
   const del = ev.target.closest('[data-jdel]');
-  if(del){ const d = editDay(jKey), f = del.dataset.jdel; d[f] = (d[f]||[]).filter(x => x.id !== del.dataset.id); if(!d[f].length) delete d[f]; putDay(jKey, d); renderJournal(); renderEvents(); render(); return; }
+  if(del){ const d = editDay(jKey), f = del.dataset.jdel; d[f] = (d[f]||[]).filter(x => x.id !== del.dataset.id); if(!d[f].length) delete d[f]; putDay(jKey, d); renderJournal(); renderEvents(); renderHelp(); renderHapHist(); render(); return; }
   const h = ev.target.closest('[data-hab]'); if(h) toggleHab(jKey, h.dataset.hab);
 });
 
@@ -1725,8 +1778,11 @@ function heatmap(t){
 function renderTrackers(){
   const list = trackers(), tk = todayKey();
   document.getElementById('trkList').innerHTML = list.length ? list.map(t => { const st = trackerStats(t), done = habOn(tk, t.id), ended = t.end && t.end < tk;
+    const left = t.end && !ended ? dayDiff(tk, t.end) : null, total = t.end ? dayDiff(t.start, t.end) + 1 : null;
+    const ring = `<span class="habring"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
     return `<article class="trk" style="--c:${t.color}">
-      <div class="trkhead"><h3>${esc(t.name)}</h3><span class="note">${ended ? `Ran ${esc(prettyDate(t.start))} – ${esc(prettyDate(t.end))}` : `Since ${esc(prettyDate(t.start))}`}</span></div>
+      <div class="trkhead"><h3>${esc(t.name)}</h3><span class="note">${ended ? `Ran ${esc(prettyDate(t.start))} – ${esc(prettyDate(t.end))}` : `Since ${esc(prettyDate(t.start))}${t.end ? ` · ends ${esc(prettyDate(t.end))}` : ''}`}</span></div>
+      ${left !== null ? `<div class="trkleft"><div class="bar"><span style="width:${Math.min(100, (total-left-1)/total*100)}%"></span></div><span><strong>${left === 0 ? 'Last day today' : plDays(left)+' left'}</strong> of ${plDays(total)}</span></div>` : ''}
       <div class="trknums">
         <div><div class="big">${st.count}</div><div class="n">day${st.count===1?'':'s'} done</div></div>
         <div><div class="big">${st.streak}</div><div class="n">in a row now</div></div>
@@ -1735,26 +1791,109 @@ function renderTrackers(){
       </div>
       ${heatmap(t)}
       <div class="nav">
-        ${ended ? '' : `<button class="habtile mini${done?' on':''}" data-hab="${esc(t.id)}" data-today="1" aria-pressed="${done}"><span class="habring"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${done ? 'Done today' : 'Mark today'}</button>`}
-        <button class="mini" data-tend="${esc(t.id)}">${t.end ? 'Restart' : 'Stop tracking'}</button>
+        ${ended ? '' : `<button class="habtile mini${done?' on':''}" data-hab="${esc(t.id)}" aria-pressed="${done}">${ring}${done ? 'Done today' : 'Mark today'}</button>`}
+        <span class="trklog"><input type="date" max="${tk}" value="${addDays(tk,-1)}" aria-label="Day to log for ${esc(t.name)}" data-logdate="${esc(t.id)}"><button class="mini" data-log="${esc(t.id)}">Log</button></span>
+      </div>
+      <div class="nav trkfoot">
+        <label class="note">Ends <input type="date" value="${t.end || ''}" data-endset="${esc(t.id)}" aria-label="End date for ${esc(t.name)}"></label>
+        ${ended ? `<button class="mini" data-tend="${esc(t.id)}">Restart</button>` : `<button class="mini" data-tstop="${esc(t.id)}">Stop today</button>`}
         <button class="mini danger" data-tdel="${esc(t.id)}">Delete</button>
+        <span class="note trkmsg" data-msg="${esc(t.id)}" aria-live="polite"></span>
       </div></article>`; }).join('')
     : '<p class="note">No trackers yet. Start one for anything you want to count: Gym, Angamardana, reading, no sugar…</p>';
 }
 document.getElementById('trkForm').addEventListener('submit', ev => {
-  ev.preventDefault(); const n = document.getElementById('trkName'), name = n.value.trim(), start = document.getElementById('trkStart').value || todayKey();
+  ev.preventDefault(); const n = document.getElementById('trkName'), name = n.value.trim(), start = document.getElementById('trkStart').value || todayKey(), end = document.getElementById('trkEnd').value || null;
   if(!name){ n.focus(); return; }
-  trackers().push({id:newId('k'), name, color: document.querySelector('#trkColors .on').dataset.col, start, end:null});
-  lifeSave(); n.value = ''; renderLife(); render();
+  if(end && end < start){ document.getElementById('trkEnd').focus(); return; }
+  trackers().push({id:newId('k'), name, color: document.querySelector('#trkColors .on').dataset.col, start, end});
+  lifeSave(); n.value = ''; document.getElementById('trkEnd').value = ''; renderLife(); render();
 });
 document.getElementById('trkColors').innerHTML = TRACK_COLORS.map((c,i) => `<button type="button" class="swatch${i===3?' on':''}" data-col="${c}" style="--c:${c}" aria-label="Colour ${i+1}"></button>`).join('');
 document.getElementById('trkColors').addEventListener('click', ev => { const b = ev.target.closest('[data-col]'); if(!b) return; document.querySelectorAll('#trkColors .swatch').forEach(x => x.classList.toggle('on', x === b)); });
 document.getElementById('trkStart').value = todayKey(); document.getElementById('trkStart').max = todayKey();
+const trkMsg = (id, m) => { const el = document.querySelector(`[data-msg="${CSS.escape(id)}"]`); if(el) el.textContent = m; };
 document.getElementById('trkList').addEventListener('click', ev => {
   const h = ev.target.closest('[data-hk]'); if(h){ toggleHab(h.dataset.hk, h.dataset.tid); return; }
   const hb = ev.target.closest('[data-hab]'); if(hb){ toggleHab(todayKey(), hb.dataset.hab); return; }
-  const e = ev.target.closest('[data-tend]'); if(e){ const t = trackers().find(x => x.id === e.dataset.tend); t.end = t.end ? null : todayKey(); lifeSave(); renderLife(); render(); return; }
+  const lg = ev.target.closest('[data-log]'); if(lg){
+    const id = lg.dataset.log, t = trackers().find(x => x.id === id), k = document.querySelector(`[data-logdate="${CSS.escape(id)}"]`).value;
+    if(!k || k > todayKey()){ trkMsg(id, 'Pick a day up to today.'); return; }
+    if(t.end && k > t.end){ trkMsg(id, `That’s after this tracker ends (${prettyDate(t.end)}).`); return; }
+    if(k < t.start){ t.start = k; lifeSave(); }               // logging before the start moves the start back
+    if(habOn(k, id)){ trkMsg(id, `${prettyDate(k)} is already logged.`); return; }
+    toggleHab(k, id); trkMsg(id, `Logged ${prettyDate(k)}.`); return; }
+  const st = ev.target.closest('[data-tstop]'); if(st){ const t = trackers().find(x => x.id === st.dataset.tstop); t.end = todayKey(); lifeSave(); renderLife(); render(); return; }
+  const e = ev.target.closest('[data-tend]'); if(e){ const t = trackers().find(x => x.id === e.dataset.tend); t.end = null; lifeSave(); renderLife(); render(); return; }
   const d = ev.target.closest('[data-tdel]'); if(d) armOrRun(d, 'Delete? Click again', () => { state.life.trackers = trackers().filter(x => x.id !== d.dataset.tdel); lifeSave(); renderLife(); render(); });
+});
+document.getElementById('trkList').addEventListener('change', ev => {
+  const e = ev.target.closest('[data-endset]'); if(!e) return;
+  const t = trackers().find(x => x.id === e.dataset.endset), v = e.value || null;
+  if(v && v < t.start){ trkMsg(t.id, 'The end date can’t be before the start.'); e.value = t.end || ''; return; }
+  t.end = v; lifeSave(); renderLife(); render();
+});
+
+/* helping others: daily goal of at least one */
+let helpShow = 50;
+function allHelps(){ return Object.keys(state.days).sort().reverse().flatMap(k => (state.days[k].help||[]).map(h => ({k, ...h}))); }
+function renderHelp(){
+  const tk = todayKey(), list = allHelps(), byDay = {};
+  list.forEach(h => byDay[h.k] = (byDay[h.k]||0) + 1);
+  const days = Object.keys(byDay).sort(), first = days[0];
+  let streak = 0; for(let k = byDay[tk] ? tk : addDays(tk,-1); byDay[k]; k = addDays(k,-1)) streak++;
+  let best = 0, run = 0, prev = null; days.forEach(k => { run = prev && dayDiff(prev,k) === 1 ? run+1 : 1; best = Math.max(best, run); prev = k; });
+  const span = first ? dayDiff(first, tk) + 1 : 0, month = tk.slice(0,7), mList = list.filter(h => h.k.startsWith(month));
+  const mDays = new Set(mList.map(h => h.k)).size, dom = fromKey(tk).getDate();
+  const card = (k,v,n) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
+  document.getElementById('helpTiles').innerHTML =
+    card('Today', byDay[tk] ? `${byDay[tk]} helped` : 'Not yet', byDay[tk] ? 'goal met' : 'help one person to keep the streak') +
+    card('Days in a row', streak, `best run ${plDays(best)}`) +
+    card('This month', mList.length, `${mDays} of ${plDays(dom)} with help`) +
+    card('All time', list.length, first ? `${days.length} of ${plDays(span)} since ${prettyDate(first)}` : 'start today');
+  // 18-week calendar, darker for more people helped that day
+  const weeks = 18, start = addDays(tk, -((fromKey(tk).getDay()+6)%7) - 7*(weeks-1));
+  let s = `<div class="heat big" style="--c:#2E9BD6" aria-label="People helped per day, last ${weeks} weeks">`;
+  for(let w = 0; w < weeks; w++){ s += '<div class="hcol">';
+    for(let i = 0; i < 7; i++){ const k = addDays(start, w*7+i);
+      if(k > tk){ s += '<span class="hc fut"></span>'; continue; }
+      const n = byDay[k] || 0;
+      s += `<button class="hc${n?' on':''}" style="${n?`opacity:${Math.min(1, .45 + n*.2)}`:''}" data-jgo="${k}" title="${esc(prettyDate(k))}: ${n ? n+' helped' : 'nobody logged'}" aria-label="${esc(prettyDate(k))}, ${n} helped"></button>`; }
+    s += '</div>'; }
+  document.getElementById('helpHeat').innerHTML = s + '</div>';
+  renderHelpHist();
+}
+function histHTML(rows, show, rowFn, moreId){
+  let out = '', lastM = '';
+  rows.slice(0, show).forEach(r => { const m = fromKey(r.k).toLocaleDateString(undefined, {month:'long', year:'numeric'});
+    if(m !== lastM){ out += `<div class="hmonth">${esc(m)}</div>`; lastM = m; }
+    out += rowFn(r); });
+  if(rows.length > show) out += `<button class="mini more" data-more="${moreId}">Show ${Math.min(100, rows.length - show)} more</button>`;
+  return out || '<p class="note">Nothing matches.</p>';
+}
+const dShort = k => fromKey(k).toLocaleDateString(undefined, {weekday:'short', day:'numeric'});
+function renderHelpHist(){
+  const q = document.getElementById('helpSearch').value.trim().toLowerCase();
+  const rows = allHelps().filter(h => !q || h.t.toLowerCase().includes(q));
+  document.getElementById('helpCount').textContent = q ? `${rows.length} match${rows.length===1?'':'es'}` : `${rows.length} entr${rows.length===1?'y':'ies'}`;
+  document.getElementById('helpHist').innerHTML = histHTML(rows, helpShow, r => `<button class="hrow" data-jgo="${r.k}"><span class="hdate">${esc(dShort(r.k))}</span><span class="htext">${esc(r.t)}</span></button>`, 'help');
+}
+let hapShow = 50;
+function renderHapHist(){
+  const q = document.getElementById('hapSearch').value.trim().toLowerCase(), sel = document.getElementById('hapTag');
+  const all = Object.keys(state.days).sort().reverse().flatMap(k => (state.days[k].happen||[]).map(h => ({k, ...h})));
+  const tags = [...new Set(all.map(h => h.tag).filter(Boolean).map(t => t.trim()))].sort(), cur = sel.value;
+  sel.innerHTML = '<option value="">All tags</option>' + tags.map(t => `<option${t===cur?' selected':''}>${esc(t)}</option>`).join('');
+  const rows = all.filter(h => (!cur || (h.tag||'').trim() === cur) && (!q || ((h.t||'') + ' ' + (h.tag||'')).toLowerCase().includes(q)));
+  document.getElementById('hapCount').textContent = `${rows.length} entr${rows.length===1?'y':'ies'}`;
+  document.getElementById('hapHist').innerHTML = histHTML(rows, hapShow, r => `<button class="hrow" data-jgo="${r.k}"><span class="hdate">${esc(dShort(r.k))}</span>${r.tag ? `<span class="tagchip ${r.kind}">${esc(r.tag)}${r.kind==='start'?' · started':r.kind==='end'?' · ended':''}</span>` : ''}<span class="htext">${esc(r.t||'')}</span></button>`, 'hap');
+}
+document.getElementById('helpSearch').addEventListener('input', () => { helpShow = 50; renderHelpHist(); });
+document.getElementById('hapSearch').addEventListener('input', () => { hapShow = 50; renderHapHist(); });
+document.getElementById('hapTag').addEventListener('change', () => { hapShow = 50; renderHapHist(); });
+document.getElementById('view-journal').addEventListener('click', ev => {
+  const m = ev.target.closest('[data-more]'); if(m){ if(m.dataset.more === 'help'){ helpShow += 100; renderHelpHist(); } else { hapShow += 100; renderHapHist(); } return; }
+  const g = ev.target.closest('[data-jgo]'); if(g && !ev.target.closest('#journalBox')) openJournal(g.dataset.jgo);
 });
 
 /* things bought */
@@ -1812,8 +1951,22 @@ function renderEvents(){
     </article>`; }).join('') : '<p class="note">Nothing tagged yet. In the journal, add what happened with a tag (like Fever) and mark when it started and ended.</p>';
 }
 
-function renderLife(){ renderJournal(); renderTrackers(); renderItems(); renderEvents(); }
-function openJournal(k){ jGo(k); document.getElementById('journalBox').scrollIntoView({behavior:'smooth', block:'start'}); document.getElementById('jText').focus({preventScroll:true}); }
+function renderLife(){ renderJournal(); renderHelp(); renderTrackers(); renderItems(); renderEvents(); renderHapHist(); }
+function openJournal(k){ showView('journal'); jGo(k); document.getElementById('journalBox').scrollIntoView({behavior:'smooth', block:'start'}); document.getElementById('jText').focus({preventScroll:true}); }
+
+/* ---------- views ---------- */
+const VIEWS = ['flow','sleep','journal'];
+function showView(v, push){
+  if(!VIEWS.includes(v)) v = 'flow';
+  VIEWS.forEach(x => { document.getElementById('view-'+x).hidden = x !== v; const t = document.getElementById('tab-'+x); t.setAttribute('aria-selected', String(x===v)); t.classList.toggle('on', x===v); });
+  document.querySelectorAll('.tlnav').forEach(el => el.hidden = v !== 'flow');   // timeline arrows only make sense on the timeline
+  try{ localStorage.setItem('daytracks.view', v); }catch(e){}
+  if(push !== false && location.hash !== '#'+v) history.replaceState(null, '', '#'+v);
+  closePop();
+  if(v === 'flow') render(); else if(v === 'sleep') renderSleepStats(); else renderLife();
+}
+document.querySelector('.tabs').addEventListener('click', ev => { const a = ev.target.closest('[data-view]'); if(!a) return; ev.preventDefault(); showView(a.dataset.view); });
+window.addEventListener('hashchange', () => showView(location.hash.slice(1), false));
 
 /* ---------- deleting entries ---------- */
 // A cleared day is saved as an empty log (not removed), so the deletion syncs like any other change
@@ -1898,6 +2051,7 @@ importFile.onchange = async ()=>{
 /* ---------- start ---------- */
 loadLocal();
 renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); renderLife(); statusDefault(); startSync();
+showView(location.hash.slice(1) || (()=>{ try{ return localStorage.getItem('daytracks.view'); }catch(e){ return null; } })() || 'flow', false);
 setInterval(()=>{ if(!popCtx) render(); }, 60000);
 
 })();
