@@ -201,19 +201,7 @@ footer{font-size:13px;color:var(--muted)}
         <button type="button" role="radio" data-q="1" aria-checked="false" title="Very poor">1</button><button type="button" role="radio" data-q="2" aria-checked="false" title="Poor">2</button><button type="button" role="radio" data-q="3" aria-checked="false" title="OK">3</button><button type="button" role="radio" data-q="4" aria-checked="false" title="Good">4</button><button type="button" role="radio" data-q="5" aria-checked="false" title="Great">5</button>
       </span>
     </div>
-    <p class="note">Worked out for you: bedtime is when you started the previous day’s <strong>Sleep</strong> milestone, and wake time is when you started the day’s <strong>Wake up</strong> milestone. Hours slept show as a striped bar at the start of each day’s track.</p>
-    <details class="addflow" id="slAdjust">
-      <summary>Correct or add a night by hand</summary>
-      <form id="sleepForm" class="tplmeta">
-        <label for="slDate">Woke up on</label><input type="date" id="slDate" required>
-        <label for="slBed">Went to bed</label><input type="time" id="slBed" required>
-        <label for="slWake">Woke up</label><input type="time" id="slWake" required>
-        <button type="submit" class="primary" id="slSave">Save times</button>
-        <button type="button" class="danger" id="slDel" hidden>Go back to automatic</button>
-        <span class="note" id="slMsg" aria-live="polite"></span>
-      </form>
-      <p class="note">Times you enter here replace the automatic ones for that night. Use it if you forgot to log a milestone.</p>
-    </details>
+    <p class="note">Worked out for you: bedtime is when you started the previous day’s <strong>Sleep</strong> milestone, and wake time is when you started the day’s <strong>Wake up</strong> milestone. Times after midnight count as the same day. Hours slept show as a striped bar at the start of each day’s track.</p>
   </section>
 
   <section class="flowbox" aria-labelledby="flowTitle">
@@ -289,8 +277,12 @@ footer{font-size:13px;color:var(--muted)}
       <span class="tplmeta"><label for="slTarget">Sleep target (hours)</label><input type="number" id="slTarget" min="4" max="12" step="0.5" value="7.5" style="width:80px"></span>
     </div>
     <div class="stats" id="sleepTiles"></div>
+    <h3 class="rech">How long you slept</h3>
     <div id="sleepChart"></div>
     <div class="legend" id="sleepLegend"></div>
+    <h3 class="rech">When you went to sleep</h3>
+    <div id="bedChart"></div>
+    <div class="legend" id="bedLegend"></div>
     <h3 class="rech">Suggestions from your last two weeks</h3>
     <ul class="recs" id="sleepRecs"></ul>
     <p class="note">These are general habits drawn from your own numbers, not medical advice.</p>
@@ -1320,29 +1312,13 @@ function sleepBandSVG(k, xs, t0, t1){
   return s;
 }
 
-function sleepDefaults(k){
-  const prev = addDays(k, -1), plan = planFor(prev), today = planFor(k);
-  const planBed = (plan.find(it => /sleep|bed/i.test(it.name)) || {}).t || '21:30';
-  const wakeIt = today.find(it => /wake/i.test(it.name));
-  const logged = wakeIt && state.days[k] && state.days[k].log && state.days[k].log[wakeIt.id];
-  const wake = logged && logged.t ? logged.t : (wakeIt ? wakeIt.t : toHHMM(k === todayKey() ? nowMin() : 360));
-  return {bed: planBed, wake};
-}
-function loadSleepForm(k){
-  const sl = sleepFor(k), def = sleepDefaults(k), man = state.days[k] && state.days[k].sleep;
-  document.getElementById('slDate').value = k;
-  document.getElementById('slBed').value = sl ? sl.bed : def.bed;
-  document.getElementById('slWake').value = sl ? sl.wake : def.wake;
-  document.getElementById('slSave').textContent = man ? 'Update times' : 'Save times';
-  document.getElementById('slDel').hidden = !man;
-}
 function renderQual(){
   const d = state.days[todayKey()], q = (d && d.sleepQ) || 0;
   document.querySelectorAll('#qNow button').forEach(b => { const on = +b.dataset.q === q; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
 }
 function renderSleepNow(){
   const tk = todayKey(), sl = sleepFor(tk), el = document.getElementById('sleepNow');
-  if(sl) el.innerHTML = `Last night: <strong>${fmtHM(sleepMins(sl))}</strong> (${fmt12(toMin(sl.bed))} – ${fmt12(toMin(sl.wake))})${sl.q?` · quality ${sl.q}/5`:''}${sl.auto ? '' : ' · entered by hand'}`;
+  if(sl) el.innerHTML = `Last night: <strong>${fmtHM(sleepMins(sl))}</strong> (${fmt12(toMin(sl.bed))} – ${fmt12(toMin(sl.wake))})${sl.q?` · quality ${sl.q}/5`:''}`;
   else {
     const bed = startedAt(addDays(tk,-1), BED_RX), wake = startedAt(tk, WAKE_RX), need = [];
     if(!bed) need.push('yesterday’s Sleep milestone');
@@ -1355,7 +1331,7 @@ function saveSleep(k, bed, wake){
   const d = editDay(k); d.sleep = {bed, wake}; putDay(k, d);
   renderSleepNow(); renderSleepStats(); render();
 }
-function deleteSleep(k){ const d = editDay(k); delete d.sleep; putDay(k, d); renderSleepNow(); renderSleepStats(); render(); loadSleepForm(document.getElementById('slDate').value || todayKey()); }
+function deleteSleep(k){ const d = editDay(k); delete d.sleep; putDay(k, d); renderSleepNow(); renderSleepStats(); render(); }
 
 document.getElementById('qNow').addEventListener('click', ev => {
   const b = ev.target.closest('[data-q]'); if(!b) return;
@@ -1363,26 +1339,13 @@ document.getElementById('qNow').addEventListener('click', ev => {
   if(d.sleepQ === q) delete d.sleepQ; else d.sleepQ = q;
   putDay(k, d); renderSleepNow(); renderSleepStats(); render();
 });
-document.getElementById('slDate').addEventListener('change', ev => { if(ev.target.value) loadSleepForm(ev.target.value); });
-document.getElementById('sleepForm').addEventListener('submit', ev => {
-  ev.preventDefault();
-  const k = document.getElementById('slDate').value, bed = document.getElementById('slBed').value, wake = document.getElementById('slWake').value, msg = document.getElementById('slMsg');
-  if(!k || !bed || !wake){ msg.textContent = 'Fill in the date, bedtime and wake time.'; return; }
-  if(k > todayKey()){ msg.textContent = 'You can’t record sleep for a day that hasn’t started yet.'; return; }
-  const dur = sleepMins({bed, wake});
-  if(dur < 30 || dur > 16*60){ msg.textContent = `That works out to ${fmtHM(dur)} of sleep. Check the times: bedtime is the night before, wake time is the morning of ${prettyDate(k)}.`; return; }
-  saveSleep(k, bed, wake);
-  msg.textContent = `Saved ${fmtHM(dur)} of sleep for ${prettyDate(k)}.`;
-  loadSleepForm(k);
-});
-document.getElementById('slDel').onclick = ev => { const k = document.getElementById('slDate').value; armOrRun(ev.currentTarget, 'Click again to confirm', () => { deleteSleep(k); document.getElementById('slMsg').textContent = 'Back to working it out from your milestones.'; }); };
 
 function openSleepPop(k, anchor){
   const sl = sleepFor(k); if(!sl) return;
   pop.innerHTML = `<h3 id="popTitle">Sleep</h3>
     <div class="meta">Night of ${esc(prettyDate(addDays(k,-1)))} → ${esc(prettyDate(k))}<br>${fmt12(toMin(sl.bed))} – ${fmt12(toMin(sl.wake))} · ${fmtHM(sleepMins(sl))}${sl.q?` · quality ${sl.q}/5`:''}</div>
-    ${sl.auto ? `<div class="meta">Worked out from your Sleep milestone on ${esc(prettyDate(addDays(k,-1)))} and Wake up on ${esc(prettyDate(k))}. Change either milestone to change this.</div>` : '<div class="meta">Entered by hand.</div>'}
-    <div class="grid"><button data-sa="edit">${sl.auto ? 'Correct by hand' : 'Edit times'}</button>${sl.auto ? '<button data-sa="close">Close</button>' : '<button data-sa="del" class="b-miss">Go back to automatic</button>'}</div>`;
+    ${sl.auto ? `<div class="meta">Worked out from your Sleep milestone on ${esc(prettyDate(addDays(k,-1)))} and Wake up on ${esc(prettyDate(k))}. Change either milestone to change this.</div>` : '<div class="meta">Entered by hand in an earlier version. “Use my milestones” switches this night back to your Sleep and Wake up milestones.</div>'}
+    <div class="grid">${sl.auto ? '' : '<button data-sa="del" class="b-miss">Use my milestones</button>'}<button data-sa="close">Close</button></div>`;
   popCtx = {k, sleep:true, anchor}; pop.classList.add('open');
   const r = anchor.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
   let left = Math.max(10, Math.min(r.left + Math.min(r.width,60)/2 - pw/2, window.innerWidth - pw - 10));
@@ -1393,13 +1356,21 @@ pop.addEventListener('click', ev => {
   const b = ev.target.closest('[data-sa]'); if(!b || !popCtx || !popCtx.sleep) return;
   const k = popCtx.k;
   if(b.dataset.sa === 'close'){ closePop(); return; }
-  if(b.dataset.sa === 'edit'){ closePop(); loadSleepForm(k); document.getElementById('slAdjust').open = true; const sec = document.getElementById('sleepBox'); sec.scrollIntoView({behavior:'smooth', block:'center'}); document.getElementById('slBed').focus({preventScroll:true}); }
   else armOrRun(b, 'Click again to delete', () => { closePop(); deleteSleep(k); });
 });
 
 /* sleep insights */
 const mean = a => a.reduce((x,y)=>x+y,0) / a.length;
 const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x-m)**2))); };
+// The bedtime that gives your target sleep before your planned wake-up, with ~15 min to fall asleep.
+// Returned as minutes after noon of the night before (bedRel scale), so after-midnight times stay in order.
+function idealBedRel(target){
+  const w = planFor(todayKey()).find(it => WAKE_RX.test(it.name));
+  const wake = w ? toMin(w.t) : 270;
+  return wake + 1440 - target - 15;
+}
+function plannedBedRel(k){ const p = planFor(addDays(k,-1)).find(it => BED_RX.test(it.name)); if(!p) return null; const m = toMin(p.t); return m < 720 ? m + 1440 : m; }
+const lateBand = (rel, ideal) => rel <= ideal + 15 ? 'ok' : rel <= ideal + 60 ? 'late' : 'miss';
 function renderSleepStats(){
   const tk = todayKey(), target = sleepTarget();
   document.getElementById('slTarget').value = (target/60).toFixed(target % 60 ? 1 : 0);
@@ -1408,28 +1379,65 @@ function renderSleepStats(){
   const tiles = document.getElementById('sleepTiles'), recs = [];
   const card = (k,v,n) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
   if(!all14.length){
-    tiles.innerHTML = card('Average sleep','–','Log Sleep and Wake up to start') + card('Usual bedtime','–','') + card('Usual wake time','–','') + card('Sleep debt (7 nights)','–','');
+    tiles.innerHTML = card('Average sleep','–','Log Sleep and Wake up to start') + card('Usual bedtime','–','') + card('Best bedtime for you', clockOfRel(Math.round(idealBedRel(target)/5)*5), `for ${fmtHM(target)} before your planned wake-up`) + card('Late nights','–','') + card('Sleep debt (7 nights)','–','');
     document.getElementById('sleepRecs').innerHTML = '<li>Log your Sleep milestone each night and your Wake up milestone each morning. After three nights you’ll see patterns and suggestions here.</li>';
-    drawSleepChart(nights, target); return;
+    drawSleepChart(nights, target); drawBedChart(nights, target); return;
   }
   const use = last7.length ? last7 : all14, durs = use.map(n => sleepMins(n.sl)), avg = mean(durs);
   const beds = use.map(n => bedRel(n.sl)), wakes = use.map(n => toMin(n.sl.wake));
   const debt = last7.reduce((a,n) => a + Math.max(0, target - sleepMins(n.sl)), 0);
   const short = use.filter(n => sleepMins(n.sl) < 360).length;
+  const ideal = idealBedRel(target), planWake = (ideal + target + 15) % 1440;
+  const afterMid = beds.filter(b => b >= 1440).length, veryLate = beds.filter(b => b >= 1440 + 120).length;
   tiles.innerHTML =
     card('Average sleep', fmtHM(avg), `${use.length} night${use.length===1?'':'s'} · target ${fmtHM(target)}`) +
     card('Usual bedtime', clockOfRel(Math.round(mean(beds)/5)*5), beds.length > 1 ? `varies ±${Math.round(sd(beds))} min` : 'one night so far') +
-    card('Usual wake time', fmt12(Math.round(mean(wakes)/5)*5), wakes.length > 1 ? `varies ±${Math.round(sd(wakes))} min` : 'one night so far') +
+    card('Best bedtime for you', clockOfRel(Math.round(ideal/5)*5), `${fmtHM(target)} before your ${fmt12(planWake)} wake-up`) +
+    card('Late nights', `${afterMid} of ${use.length}`, 'went to sleep after midnight') +
     card('Sleep debt (7 nights)', debt ? fmtHM(debt) : 'None', debt ? 'below target, added up' : 'every night met your target');
-  drawSleepChart(nights, target);
+  drawSleepChart(nights, target); drawBedChart(nights, target);
 
   if(use.length < 3){ recs.push(['info', `You’ve recorded ${use.length} night${use.length===1?'':'s'} recently. Suggestions get sharper after three or more.`]); }
   // 1. amount
   if(avg < target - 15){
     const earlier = Math.min(60, Math.round((target - avg)/5)*5 || 15), newBed = clockOfRel(Math.round((mean(beds) - earlier)/5)*5);
-    recs.push(['warn', `You’re averaging ${fmtHM(avg)}, about ${fmtHM(target - avg)} under your ${fmtHM(target)} target. Since your wake time is fixed by your plan, the fix is an earlier bedtime: aim for around ${newBed} (${earlier} min earlier), moving it 15 minutes every few nights rather than all at once.`]);
+    recs.push(['warn', `You’re averaging ${fmtHM(avg)}, about ${fmtHM(target - avg)} under your ${fmtHM(target)} target. Your wake time is fixed by your plan, so the fix is an earlier bedtime: next step around ${newBed} (${earlier} min earlier), moving 15 minutes every few nights rather than all at once.`]);
   } else recs.push(['good', `You’re averaging ${fmtHM(avg)}, which meets your ${fmtHM(target)} target. Keep protecting your bedtime.`]);
   if(short) recs.push(['warn', `${short} of your last ${use.length} nights were under 6 hours. One short night is manageable; several in a week add up, so plan a recovery night with an earlier bedtime rather than sleeping in.`]);
+  // 1b. when you go to sleep, not just how long
+  const avgBed = mean(beds), gap = Math.round(avgBed - ideal);
+  if(gap > 60) recs.push(['warn', `You fall asleep around ${clockOfRel(Math.round(avgBed/5)*5)}, about ${fmtHM(gap)} later than the ${clockOfRel(Math.round(ideal/5)*5)} that fits ${fmtHM(target)} before your ${fmt12(planWake)} wake-up. Even on nights you sleep long enough, a late start pushes your morning milestones back.`]);
+  else if(gap > 15) recs.push(['info', `Your usual bedtime (${clockOfRel(Math.round(avgBed/5)*5)}) is ${gap} min past the ${clockOfRel(Math.round(ideal/5)*5)} that fits your plan. Closing that gap is a small change.`]);
+  else recs.push(['good', `You usually get to sleep by ${clockOfRel(Math.round(avgBed/5)*5)}, in time for ${fmtHM(target)} before your ${fmt12(planWake)} wake-up.`]);
+  if(afterMid){
+    recs.push(['warn', `${afterMid} of your last ${use.length} nights started after midnight${veryLate ? `, ${veryLate} of them after 2 AM` : ''}. Sleep that starts that late is usually lighter and shorter than the same hours taken earlier, and it shifts your body clock later for the following days.`]);
+    recs.push(['info', `After a late night, keep your wake-up close to normal and get daylight soon after waking, then go to bed 15–30 min earlier each night until you’re back near ${clockOfRel(Math.round(ideal/5)*5)}. Sleeping in to catch up pushes the next bedtime later again.`]);
+  }
+  // does the plan itself leave room for the target?
+  const pb = plannedBedRel(todayKey());
+  if(pb !== null && pb > ideal + 10) recs.push(['info', `Your plan’s Sleep milestone (${clockOfRel(pb)}) leaves ${fmtHM(planWake + 1440 - pb - 15)} of sleep before your ${fmt12(planWake)} wake-up. To reach ${fmtHM(target)}, move it to ${clockOfRel(Math.round(ideal/5)*5)} in your templates, or lower your target.`]);
+  // drift: are bedtimes creeping later night after night?
+  const recent = all14.slice(-5);
+  if(recent.length >= 4){
+    const ys = recent.map(n => bedRel(n.sl)), xsI = recent.map(n => (fromKey(n.k) - fromKey(recent[0].k)) / 864e5);
+    const mx = mean(xsI), my = mean(ys), slope = xsI.reduce((a,x,i)=>a+(x-mx)*(ys[i]-my),0) / (xsI.reduce((a,x)=>a+(x-mx)**2,0) || 1);
+    if(slope > 12) recs.push(['warn', `Your bedtime has been creeping later, by about ${Math.round(slope)} minutes a night over your last ${recent.length} nights. Catch it early: tonight, start your wind down at its planned time.`]);
+    else if(slope < -12 && avgBed > ideal) recs.push(['good', `Your bedtime has been moving earlier, by about ${Math.round(-slope)} minutes a night. Keep going until you reach ${clockOfRel(Math.round(ideal/5)*5)}.`]);
+  }
+  // what a late start does to the next day
+  const byStart = all14.map(n => { const st = dayStats(planFor(n.k), (state.days[n.k]||{}).log); return {late: bedRel(n.sl) > ideal + 60, score: st.score, flow: flowSecs(n.k, false), wakeLate: (() => { const w = planFor(n.k).find(it => WAKE_RX.test(it.name)); return w ? toMin(n.sl.wake) - toMin(w.t) : null; })()}; });
+  const lateN = byStart.filter(d => d.late), earlyN = byStart.filter(d => !d.late);
+  if(lateN.length >= 2 && earlyN.length >= 2){
+    const sc = a => { const v = a.filter(d=>d.score!==null).map(d=>d.score); return v.length ? Math.round(mean(v)) : null; };
+    const wl = a => { const v = a.filter(d=>d.wakeLate!==null).map(d=>d.wakeLate); return v.length ? Math.round(mean(v)) : null; };
+    const parts = [];
+    if(sc(lateN) !== null && sc(earlyN) !== null) parts.push(`on track ${sc(lateN)}% vs ${sc(earlyN)}%`);
+    if(wl(lateN) !== null && wl(earlyN) !== null) parts.push(`woke ${Math.max(0,wl(lateN))} vs ${Math.max(0,wl(earlyN))} min after your planned wake-up`);
+    const fl = mean(lateN.map(d=>d.flow)), fe = mean(earlyN.map(d=>d.flow));
+    if(fl || fe) parts.push(`${fmtDur(fl)} vs ${fmtDur(fe)} of flow`);
+    recs.push([sc(lateN) !== null && sc(earlyN) !== null && sc(lateN) < sc(earlyN) ? 'warn' : 'info',
+      `On days after a late start (more than an hour past ${clockOfRel(Math.round(ideal/5)*5)}) compared with earlier nights: ${parts.join(', ')}.`]);
+  }
   // 2. consistency
   if(beds.length >= 3 && sd(beds) > 40) recs.push(['warn', `Your bedtime swings by about ±${Math.round(sd(beds))} minutes. A steadier bedtime (within about 30 minutes) usually makes falling asleep and waking up easier.`]);
   else if(beds.length >= 3) recs.push(['good', `Your bedtime is consistent (±${Math.round(sd(beds))} min). That regularity helps your 4–5 AM starts.`]);
@@ -1461,6 +1469,28 @@ function renderSleepStats(){
   const qs = use.filter(n => n.sl.q).map(n => n.sl.q);
   if(qs.length >= 3 && mean(qs) < 3) recs.push(['warn', `Your sleep quality averages ${mean(qs).toFixed(1)}/5. Common helpers: no caffeine after early afternoon, screens away during wind down, and a cool, dark room. If poor sleep persists despite enough time in bed, it’s worth mentioning to a doctor.`]);
   document.getElementById('sleepRecs').innerHTML = recs.map(([kind, t]) => `<li class="${kind}"><span class="rdot"></span><span>${esc(t)}</span></li>`).join('');
+}
+function drawBedChart(nights, target){
+  const ideal = idealBedRel(target), Wd = 1000, Hd = 170, ml = 64, mr = 10, mt = 10, mb = 26, n = nights.length, pw = Wd-ml-mr, ph = Hd-mt-mb, base = Hd-mb;
+  const rels = nights.filter(x => x.sl).map(x => bedRel(x.sl));
+  const lo = Math.min(1200, Math.floor((Math.min(ideal, ...rels) - 30)/60)*60), hi = Math.max(lo + 360, Math.ceil((Math.max(ideal, ...rels) + 30)/60)*60);
+  const yOf = r => mt + (r - lo)/(hi - lo)*ph, step = pw/n;   // earlier at the top, later further down
+  let s = `<svg viewBox="0 0 ${Wd} ${Hd}" width="100%" role="img" aria-label="Bedtime per night, last 14 nights"><title>When you went to sleep, last 14 nights</title>`;
+  for(let h = lo; h <= hi; h += 60){ const y = yOf(h); s += `<line x1="${ml}" y1="${y}" x2="${Wd-mr}" y2="${y}" stroke="var(--line)"/><text x="${ml-8}" y="${y+4}" font-size="11" text-anchor="end" fill="var(--muted)" font-family="var(--mono)">${clockOfRel(h).replace(':00','')}</text>`; }
+  const mid = yOf(1440); if(1440 > lo && 1440 < hi) s += `<line x1="${ml}" y1="${mid}" x2="${Wd-mr}" y2="${mid}" stroke="var(--miss)" stroke-opacity=".5" stroke-dasharray="2 4"/>`;
+  s += `<rect x="${ml}" y="${yOf(ideal)}" width="${pw}" height="${Math.max(2, yOf(ideal+15)-yOf(ideal))}" fill="var(--ok)" fill-opacity=".18"/><line x1="${ml}" y1="${yOf(ideal)}" x2="${Wd-mr}" y2="${yOf(ideal)}" stroke="var(--ok)" stroke-dasharray="6 4"/>`;
+  let prev = null;
+  // labelled by the night it started (the day you logged Sleep), not the morning you woke
+  nights.forEach((x,i) => { const cx = ml + step*i + step/2, d = fromKey(addDays(x.k,-1)), lbl = d.toLocaleDateString(undefined,{weekday:'short'}).slice(0,2) + ' ' + d.getDate();
+    if(x.sl){ const r = bedRel(x.sl), cy = yOf(Math.min(Math.max(r, lo), hi)), band = lateBand(r, ideal);
+      if(prev) s += `<line x1="${prev[0]}" y1="${prev[1]}" x2="${cx}" y2="${cy}" stroke="var(--sleep)" stroke-opacity=".5" stroke-width="1.5"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="6" fill="var(--${band})" stroke="var(--surface)" stroke-width="2"><title>${esc(prettyDate(addDays(x.k,-1)))}: asleep ${fmt12(toMin(x.sl.bed))}${r>=1440?' (after midnight)':''}</title></circle>`;
+      prev = [cx, cy]; }
+    else prev = null;
+    s += `<text x="${cx}" y="${Hd-8}" font-size="11" text-anchor="middle" fill="${x.k===todayKey()?'var(--ink)':'var(--muted)'}" font-weight="${x.k===todayKey()?700:400}">${esc(lbl)}</text>`; });
+  s += '</svg>';
+  document.getElementById('bedChart').innerHTML = s;
+  document.getElementById('bedLegend').innerHTML = `<span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="var(--ok)" stroke-dasharray="6 4"/></svg>Best bedtime ${clockOfRel(Math.round(ideal/5)*5)}</span><span><span class="sw" style="background:var(--ok)"></span>On time (within 15 min)</span><span><span class="sw" style="background:var(--late)"></span>Up to 1 hr late</span><span><span class="sw" style="background:var(--miss)"></span>More than 1 hr late</span><span><svg width="28" height="8"><line x1="0" y1="4" x2="28" y2="4" stroke="var(--miss)" stroke-opacity=".5" stroke-dasharray="2 4"/></svg>Midnight</span>`;
 }
 function drawSleepChart(nights, target){
   const Wd = 1000, Hd = 190, ml = 40, mr = 10, mt = 14, mb = 26, n = nights.length, pw = Wd-ml-mr, ph = Hd-mt-mb, base = Hd-mb;
@@ -1566,7 +1596,7 @@ importFile.onchange = async ()=>{
 
 /* ---------- start ---------- */
 loadLocal();
-renderPlan(); render(); renderFlow(); renderTrend(); loadSleepForm(todayKey()); renderSleepNow(); renderSleepStats(); statusDefault(); startSync();
+renderPlan(); render(); renderFlow(); renderTrend(); renderSleepNow(); renderSleepStats(); statusDefault(); startSync();
 setInterval(()=>{ if(!popCtx) render(); }, 60000);
 
 })();
