@@ -164,6 +164,79 @@ kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-b
 .recs .rdot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--plan)}
 .recs .good .rdot{background:var(--ok)} .recs .warn .rdot{background:var(--late)} .recs .info .rdot{background:var(--accent)}
 .sw{display:inline-block;width:12px;height:12px;border-radius:3px;opacity:.85}
+.jump{display:flex;flex-wrap:wrap;gap:6px}
+.jump a{font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;padding:4px 10px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.jump a:hover{color:var(--accent);border-color:var(--accent)}
+.lifebox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.jbox{border-left:4px solid var(--accent)}
+.jgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+@media (max-width:860px){ .jgrid{grid-template-columns:1fr} }
+.jcol{display:flex;flex-direction:column;gap:12px}
+.jlabel{font-weight:600;font-size:14px}
+textarea{font:inherit;font-size:15px;line-height:1.55;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;resize:vertical;min-height:150px}
+textarea:focus{border-color:var(--accent);outline:none}
+.jcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.jcard h3{font-size:15px}
+.jcard.help{border-top:3px solid #2E9BD6} .jcard.hap{border-top:3px solid var(--late)}
+.jlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.jlist li{display:flex;gap:8px;align-items:center}
+.jlist li span:not(.tagchip){flex:1}
+.jlist .empty{color:var(--muted);font-size:13px}
+.jadd{display:flex;gap:6px}
+.jadd.jwrap{flex-wrap:wrap}
+.jadd input[type=text]{flex:1;min-width:120px}
+.tagchip{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--late) 18%,var(--surface));color:var(--late);white-space:nowrap}
+.tagchip.end{background:color-mix(in srgb,var(--ok) 18%,var(--surface));color:var(--ok)}
+.tagchip.note{background:var(--bg);color:var(--muted)}
+.habrow{display:flex;flex-wrap:wrap;gap:8px}
+.habtile{display:inline-flex;align-items:center;gap:8px;border-radius:99px;padding:6px 14px 6px 6px;border-color:color-mix(in srgb,var(--c) 45%,var(--line))}
+.habtile .habring{width:26px;height:26px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;color:transparent;transition:background .15s}
+.habtile.on .habring{background:var(--c);color:#fff}
+.habtile .habname{font-weight:700}
+.habtile .habsub{font-size:12px;color:var(--muted);font-weight:500}
+.habtile:hover{border-color:var(--c)!important;color:var(--ink)!important}
+.habtile.mini{padding:3px 10px 3px 3px;gap:6px}
+.habtile.mini .habring{width:18px;height:18px}
+.trkgrid,.evgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.trk{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.trkhead{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.trk h3,.evcard h3,.buy h3{font-size:16px}
+.trknums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.big{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.trk .big{color:var(--c)}
+.trknums .n,.buyday .n{font-size:11px;color:var(--muted)}
+.heat{display:flex;gap:3px;overflow-x:auto}
+.hcol{display:flex;flex-direction:column;gap:3px}
+.hc{width:13px;height:13px;padding:0;border-radius:3px;border:0;background:color-mix(in srgb,var(--c) 12%,var(--bg));cursor:pointer}
+.hc.on{background:var(--c)}
+.hc.off{background:var(--bg);opacity:.5;cursor:default}
+.hc.fut{background:transparent}
+.hc:hover:not(.off){outline:2px solid var(--c);outline-offset:1px}
+.evcard{border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.evcard.ongoing{border-left-color:var(--miss)}
+.evtop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.evbig{font-size:15px} .evbig strong{font-family:var(--display);font-size:26px;color:var(--ok)}
+.evcard.ongoing .evbig strong{color:var(--miss)}
+.evline{position:relative;height:30px;margin:4px 0 2px;border-bottom:2px solid var(--line)}
+.epi{position:absolute;bottom:-5px;height:10px;border-radius:5px;background:var(--late)}
+.epi.open{background:var(--miss)}
+.gaplbl{position:absolute;bottom:8px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.evnow{position:absolute;right:-1px;bottom:-7px;width:2px;height:14px;background:var(--accent)}
+.buygrid{display:flex;flex-direction:column;gap:8px}
+.buy{display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.buy .buyday{min-width:86px;text-align:center}
+.buy .buyday .big{color:var(--accent)}
+.buy.done{opacity:.75} .buy.done .buyday .big{color:var(--muted)}
+.buymain{flex:1;min-width:0}
+.swatches{display:inline-flex;gap:5px}
+.swatch{width:22px;height:22px;padding:0;border-radius:50%;background:var(--c);border:2px solid transparent}
+.swatch.on{border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--surface)}
+.dchips{display:inline-flex;flex-wrap:wrap;gap:4px}
+.dchip{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--surface);cursor:pointer}
+.dchip.hab{border-color:var(--c);color:var(--c)}
+.dchip.tag{border-color:var(--late);color:var(--late)}
+.rowhead .date{cursor:pointer;border-bottom:1px dashed transparent}
+.rowhead .date:hover{border-bottom-color:var(--accent);color:var(--accent)}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -186,6 +259,10 @@ footer{font-size:13px;color:var(--muted)}
   </div>
 
   <div class="syncbar" id="sync" aria-live="polite"></div>
+
+  <nav class="jump" aria-label="Sections">
+    <a href="#board">Timeline</a><a href="#journalBox">Journal</a><a href="#trackersBox">Trackers</a><a href="#eventsBox">Life events</a><a href="#buyBox">Bought</a><a href="#trendTitle">Flow</a><a href="#sleepStatsTitle">Sleep</a><a href="#planTitle">Plan</a>
+  </nav>
 
   <div class="stats" id="stats"></div>
 
@@ -240,6 +317,73 @@ footer{font-size:13px;color:var(--muted)}
   <div class="banner" id="banner" hidden></div>
 
   <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
+
+  <section class="lifebox jbox" id="journalBox" aria-labelledby="jTitle">
+    <div class="planhead">
+      <h2 id="jTitle">Journal</h2>
+      <div class="nav">
+        <button id="jPrev" aria-label="Previous day">‹</button>
+        <span class="range" id="jDate" aria-live="polite"></span>
+        <input type="date" id="jPick" aria-label="Go to a date">
+        <button id="jNext" aria-label="Next day">›</button>
+        <button id="jToday">Today</button>
+      </div>
+    </div>
+    <div class="jgrid">
+      <div class="jcol">
+        <label for="jText" class="jlabel">How did the day go? <span class="note" id="jSaved"></span></label>
+        <textarea id="jText" rows="7" placeholder="Wins, thoughts, what you learned…"></textarea>
+        <div class="habrow" id="jHabits" aria-label="Trackers for this day"></div>
+      </div>
+      <div class="jcol">
+        <div class="jcard help">
+          <h3>Helped someone</h3>
+          <ul class="jlist" id="jHelp"></ul>
+          <form id="jHelpForm" class="jadd"><input id="jHelpIn" type="text" placeholder="Who, and how?" aria-label="Who you helped and how"><button type="submit">Add</button></form>
+        </div>
+        <div class="jcard hap">
+          <h3>What happened</h3>
+          <ul class="jlist" id="jHap"></ul>
+          <form id="jHapForm" class="jadd jwrap">
+            <input id="jTag" type="text" list="tagList" placeholder="Tag, e.g. Fever" aria-label="Tag" style="flex:0 1 150px">
+            <select id="jKind" class="tplpick" aria-label="Kind"><option value="start">Started</option><option value="end">Ended</option><option value="note">Just a note</option></select>
+            <input id="jHapIn" type="text" placeholder="What happened? (optional)" aria-label="What happened">
+            <button type="submit">Add</button>
+            <span class="note" id="jHapMsg" aria-live="polite"></span>
+          </form>
+          <datalist id="tagList"></datalist>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lifebox" id="trackersBox" aria-labelledby="trkTitle">
+    <div class="planhead"><h2 id="trkTitle">Trackers</h2></div>
+    <div class="trkgrid" id="trkList"></div>
+    <form id="trkForm" class="tplmeta">
+      <label for="trkName">New tracker</label><input id="trkName" type="text" placeholder="e.g. Gym, Angamardana">
+      <label for="trkStart">Started</label><input id="trkStart" type="date">
+      <span class="swatches" id="trkColors" aria-label="Colour"></span>
+      <button type="submit" class="primary">Start tracking</button>
+    </form>
+    <p class="note">Tick a tracker in the journal for any day, or click squares in its calendar to fill in past days.</p>
+  </section>
+
+  <section class="lifebox" id="eventsBox" aria-labelledby="evTitle">
+    <div class="planhead"><h2 id="evTitle">Life events</h2><span class="note">From “What happened” entries with a tag</span></div>
+    <div class="evgrid" id="evList"></div>
+  </section>
+
+  <section class="lifebox" id="buyBox" aria-labelledby="buyTitle">
+    <div class="planhead"><h2 id="buyTitle">Things I bought</h2></div>
+    <div class="buygrid" id="buyList"></div>
+    <form id="buyForm" class="tplmeta">
+      <label for="buyName">Bought</label><input id="buyName" type="text" placeholder="e.g. Bidet shower for bathroom 2">
+      <label for="buyDate">On</label><input id="buyDate" type="date">
+      <input id="buyNote" type="text" placeholder="Note or price (optional)" aria-label="Note or price">
+      <button type="submit" class="primary">Add</button>
+    </form>
+  </section>
 
   <section class="planbox" aria-labelledby="trendTitle">
     <div class="planhead">
@@ -299,7 +443,7 @@ footer{font-size:13px;color:var(--muted)}
 
   <section class="planbox" aria-labelledby="dataTitle">
     <h2 id="dataTitle">Delete entries</h2>
-    <p class="note">This removes what you logged on those days, including sleep, flow blocks, distractions and wins, and syncs to all your devices. Your plan templates are kept. It can’t be undone, so download a backup first if you might want the entries back. To clear one day, use <strong>Clear day</strong> beside its date; to clear one milestone, click it and choose <strong>Clear</strong>.</p>
+    <p class="note">This removes what you logged on those days, including journal entries, tracker check-ins, sleep, flow blocks, distractions and wins, and syncs to all your devices. Your plan templates are kept. It can’t be undone, so download a backup first if you might want the entries back. To clear one day, use <strong>Clear day</strong> beside its date; to clear one milestone, click it and choose <strong>Clear</strong>.</p>
     <div class="tplmeta">
       <label for="delFrom">From</label><input type="date" id="delFrom">
       <label for="delTo">To</label><input type="date" id="delTo">
@@ -349,7 +493,7 @@ const todayKey = () => keyOf(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours()*60+d.getMinutes(); };
 const prettyDate = k => fromKey(k).toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short'});
 
-let state = { live: {start: null}, templates: [{id:'t-default', name:'Default', items: clone(DEFAULT_PLAN)}], defaultTpl: 't-default', tplU: 0, days: {} };
+let state = { life: {trackers: [], items: []}, live: {start: null}, templates: [{id:'t-default', name:'Default', items: clone(DEFAULT_PLAN)}], defaultTpl: 't-default', tplU: 0, days: {} };
 let draft = null;                 // template editor copy: {name, items}
 let editId = null;                // template open in the editor
 const tplById = id => state.templates.find(t => t.id === id);
@@ -376,6 +520,7 @@ function loadLocal(){
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
       if(v && v.live) state.live = v.live;
+      if(v && v.life) state.life = v.life;
     }
     const p = localStorage.getItem(PEND_KEY); if(p) pending = new Set(JSON.parse(p));
     mode = 'local';
@@ -400,7 +545,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -427,6 +572,10 @@ function applyRemote(key, body){
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
     state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; return true;
   }
+  if(key === 'life'){
+    if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
+    state.life = body; return true;
+  }
   if(key === 'flowlive'){
     if((body._u||0) <= ((state.live && state.live._u)||0)) return false;
     state.live = body; return true;
@@ -438,7 +587,7 @@ function applyRemote(key, body){
 }
 function afterRemote(){
   if(!draft || !tplById(editId) || !isDirty()) draft = null;
-  persistLocal(); renderPlan(); renderFlow(); if(!popCtx){ render(); renderTrend(); renderSleepStats(); }
+  persistLocal(); renderPlan(); renderFlow(); renderLife(); if(!popCtx){ render(); renderTrend(); renderSleepStats(); }
 }
 
 async function pull(){
@@ -455,6 +604,7 @@ async function pull(){
     state.templates = [{id:'t-default', name:'Default', items: byKey.plan.items}]; state.defaultTpl = 't-default'; state.tplU = 1; changed = true;
   }
   if(state.tplU && (!byKey.templates || (byKey.templates._u||0) < state.tplU)) pending.add('templates');
+  if(state.life && state.life._u && (!byKey.life || (byKey.life._u||0) < state.life._u)) pending.add('life');
   if(state.live && state.live._u && (!byKey.flowlive || (byKey.flowlive._u||0) < state.live._u)) pending.add('flowlive');
   Object.keys(state.days).forEach(k => { const rb = byKey['d-'+k], lb = state.days[k];
     if(lb && lb._u && (!rb || (rb._u||0) < (lb._u||0))) pending.add('d-'+k); });
@@ -727,13 +877,19 @@ function render(){
     const fs = flowSecs(k), evs = eventsFor(k), nD = evs.filter(e=>e.k==='d').length, nW = evs.length - nD;
     const flowTxt = (fs || evs.length) ? ` · <span class="ftxt">Flow ${fmtDur(fs)}${evs.length?` · ${nD} distraction${nD===1?'':'s'}, ${nW} win${nW===1?'':'s'}`:''}</span>` : '';
     const sl = sleepFor(k), slTxt = sl ? ` · <span class="slp">Slept ${fmtHM(sleepMins(sl))}${sl.q?` (${sl.q}/5)`:''}</span>` : '';
+    const dd = state.days[k] || {}, chips = [];
+    trackers().forEach(t => { if(habOn(k, t.id)) chips.push(`<span class="dchip hab" style="--c:${t.color}" data-jopen="${k}">${esc(t.name)}</span>`); });
+    if(dd.journal) chips.push(`<span class="dchip" data-jopen="${k}">Journal</span>`);
+    if(dd.help && dd.help.length) chips.push(`<span class="dchip" data-jopen="${k}">Helped ${dd.help.length}</span>`);
+    (dd.happen||[]).filter(h => h.tag).forEach(h => chips.push(`<span class="dchip tag" data-jopen="${k}">${esc(h.tag)}${h.kind==='start'?' started':h.kind==='end'?' ended':''}</span>`));
+    const chipHtml = chips.length ? `<span class="dchips">${chips.join('')}</span>` : '';
     const counts = st.logged ? `${st.ok} on time · ${st.late} late · ${st.miss} missed${st.none?` · ${st.none} not logged`:''}` : (isToday ? 'Nothing logged yet today' : 'Nothing logged');
     html += `<div class="row${isToday?' today':''}${d.example?' ex':''}">
-      <div class="rowhead"><span class="date">${esc(prettyDate(k))}</span>
+      <div class="rowhead"><span class="date" data-jopen="${d.example?'':k}" title="Open the journal for this day">${esc(prettyDate(k))}</span>
       ${isToday?'<span class="chip today">Today</span>':''}${d.example?'<span class="chip">Example</span>':''}
       ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}
       <span class="pill ${band(st.score)}">${st.score===null?'–':st.score+'%'}</span>
-      <span class="counts">${counts}${slTxt}${flowTxt}</span>${!d.example && hasEntries(state.days[k]) ? `<button class="mini danger" data-clearday="${k}" aria-label="Clear all entries for ${esc(prettyDate(k))}">Clear day</button>` : ""}</div>
+      <span class="counts">${counts}${slTxt}${flowTxt}</span>${chipHtml}${!d.example && hasEntries(state.days[k]) ? `<button class="mini danger" data-clearday="${k}" aria-label="Clear all entries for ${esc(prettyDate(k))}">Clear day</button>` : ""}</div>
       ${rowSVG(k,xs,t0,t1)}</div>`;
   });
   document.getElementById('boardInner').innerHTML = html;
@@ -847,6 +1003,7 @@ function hitActivate(g){
 board.addEventListener('click', ev=>{
   const c = ev.target.closest('[data-clearday]');
   if(c){ armOrRun(c, 'Click again to clear', () => clearDays([c.dataset.clearday])); return; }
+  const jo = ev.target.closest('[data-jopen]'); if(jo && jo.dataset.jopen){ openJournal(jo.dataset.jopen); return; }
   const sb2 = ev.target.closest('.sblk'); if(sb2){ openSleepPop(sb2.dataset.k, sb2); return; }
   const fb = ev.target.closest('.fblk'); if(fb){ openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; }
   const g = ev.target.closest('.hit'); if(g) hitActivate(g);
@@ -1478,10 +1635,190 @@ document.getElementById('slTarget').addEventListener('change', ev => {
   state.sleepTarget = Math.round(h*60); saveDoc('templates'); renderSleepStats();
 });
 
+/* ---------- journal & life ---------- */
+// Per day: journal (text), help [{id,t}], happen [{id,tag,kind:'start'|'end'|'note',t}], hab [trackerId].
+// Shared (one synced record 'life'): trackers [{id,name,color,start,end}], items [{id,name,bought,done,note}].
+const TRACK_COLORS = ['#E0565B','#E8913A','#D4A106','#3BAA6E','#2E9BD6','#6C63FF','#C058C9','#1E9A8C'];
+const dayDiff = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
+const plDays = n => `${n} day${n===1?'':'s'}`;
+let jKey = todayKey();
+function lifeSave(){ saveDoc('life', state.life); }
+const trackers = () => state.life.trackers || (state.life.trackers = []);
+const items = () => state.life.items || (state.life.items = []);
+const habOn = (k, id) => { const d = state.days[k]; return !!(d && d.hab && d.hab.includes(id)); };
+function toggleHab(k, id){
+  const d = editDay(k); d.hab = d.hab || [];
+  d.hab = d.hab.includes(id) ? d.hab.filter(x => x !== id) : d.hab.concat([id]);
+  putDay(k, d); renderLife(); render();
+}
+
+/* journal panel */
+function renderJournal(){
+  const k = jKey, d = state.days[k] || {}, tk = todayKey();
+  document.getElementById('jDate').textContent = prettyDate(k) + (k === tk ? ' · today' : '');
+  document.getElementById('jNext').disabled = k >= tk;
+  document.getElementById('jToday').disabled = k === tk;
+  const jp = document.getElementById('jPick'); jp.value = k; jp.max = tk;
+  const ta = document.getElementById('jText');
+  if(document.activeElement !== ta) ta.value = d.journal || '';
+  document.getElementById('jHelp').innerHTML = (d.help||[]).map(h => `<li><span>${esc(h.t)}</span><button class="mini" data-jdel="help" data-id="${esc(h.id)}" aria-label="Remove">✕</button></li>`).join('') || '<li class="empty">Nothing yet.</li>';
+  document.getElementById('jHap').innerHTML = (d.happen||[]).map(h => `<li>${h.tag?`<span class="tagchip ${h.kind}">${esc(h.tag)}${h.kind==='start'?' · started':h.kind==='end'?' · ended':''}</span>`:''}<span>${esc(h.t||'')}</span><button class="mini" data-jdel="happen" data-id="${esc(h.id)}" aria-label="Remove">✕</button></li>`).join('') || '<li class="empty">Nothing yet.</li>';
+  const tags = [...new Set(Object.values(state.days).flatMap(x => (x.happen||[]).map(h => h.tag).filter(Boolean)))].sort();
+  document.getElementById('tagList').innerHTML = tags.map(t => `<option value="${esc(t)}">`).join('');
+  // habits for this day
+  const live = trackers().filter(t => t.start <= k && (!t.end || t.end >= k));
+  document.getElementById('jHabits').innerHTML = live.length ? live.map(t => { const on = habOn(k, t.id), st = trackerStats(t);
+    return `<button class="habtile${on?' on':''}" style="--c:${t.color}" data-hab="${esc(t.id)}" aria-pressed="${on}"><span class="habring"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="habname">${esc(t.name)}</span><span class="habsub">${st.count} day${st.count===1?'':'s'}${st.streak>1?` · ${st.streak} in a row`:''}</span></button>`; }).join('')
+    : '<p class="note">No trackers running on this day. Start one in <strong>Trackers</strong> below.</p>';
+}
+let jTimer = null;
+document.getElementById('jText').addEventListener('input', ev => {
+  const k = jKey, v = ev.target.value; clearTimeout(jTimer);
+  document.getElementById('jSaved').textContent = 'Saving…';
+  jTimer = setTimeout(() => { const d = editDay(k); if(v.trim()) d.journal = v; else delete d.journal; putDay(k, d); document.getElementById('jSaved').textContent = 'Saved'; render(); }, 700);
+});
+function jGo(k){ jKey = k > todayKey() ? todayKey() : k; document.getElementById('jSaved').textContent = ''; renderJournal(); }
+document.getElementById('jPrev').onclick = () => jGo(addDays(jKey, -1));
+document.getElementById('jNext').onclick = () => jGo(addDays(jKey, 1));
+document.getElementById('jToday').onclick = () => jGo(todayKey());
+document.getElementById('jPick').addEventListener('change', ev => { if(ev.target.value) jGo(ev.target.value); });
+document.getElementById('jHelpForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const i = document.getElementById('jHelpIn'), t = i.value.trim(); if(!t) { i.focus(); return; }
+  const d = editDay(jKey); d.help = (d.help||[]).concat([{id:newId('h'), t}]); putDay(jKey, d); i.value = ''; renderJournal(); render();
+});
+document.getElementById('jHapForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const tag = document.getElementById('jTag').value.trim(), t = document.getElementById('jHapIn').value.trim(), kind = document.getElementById('jKind').value;
+  const msg = document.getElementById('jHapMsg');
+  if(!t && !tag){ msg.textContent = 'Describe what happened, or give it a tag.'; document.getElementById('jHapIn').focus(); return; }
+  if(kind !== 'note' && !tag){ msg.textContent = 'Give it a tag (like Fever) so it can be counted.'; document.getElementById('jTag').focus(); return; }
+  msg.textContent = '';
+  const d = editDay(jKey); d.happen = (d.happen||[]).concat([{id:newId('x'), tag, kind, t}]); putDay(jKey, d);
+  document.getElementById('jHapIn').value = ''; document.getElementById('jTag').value = ''; renderJournal(); renderEvents(); render();
+});
+document.getElementById('journalBox').addEventListener('click', ev => {
+  const del = ev.target.closest('[data-jdel]');
+  if(del){ const d = editDay(jKey), f = del.dataset.jdel; d[f] = (d[f]||[]).filter(x => x.id !== del.dataset.id); if(!d[f].length) delete d[f]; putDay(jKey, d); renderJournal(); renderEvents(); render(); return; }
+  const h = ev.target.closest('[data-hab]'); if(h) toggleHab(jKey, h.dataset.hab);
+});
+
+/* trackers */
+function trackerStats(t){
+  const tk = todayKey(), end = t.end && t.end < tk ? t.end : tk;
+  const days = Object.keys(state.days).filter(k => k >= t.start && k <= end && habOn(k, t.id)).sort();
+  let streak = 0; for(let k = habOn(end, t.id) ? end : addDays(end, -1); k >= t.start && habOn(k, t.id); k = addDays(k, -1)) streak++;
+  let best = 0, run = 0, prev = null; days.forEach(k => { run = prev && dayDiff(prev, k) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = k; });
+  const span = Math.max(1, dayDiff(t.start, end) + 1);
+  return {count: days.length, streak, best, span, pct: Math.round(days.length / span * 100), last: days[days.length-1] || null};
+}
+function heatmap(t){
+  const tk = todayKey(), weeks = 18, start = addDays(tk, -((fromKey(tk).getDay()+6)%7) - 7*(weeks-1));   // Monday-aligned
+  let s = `<div class="heat" style="--c:${t.color}" role="grid" aria-label="${esc(t.name)}: last ${weeks} weeks">`;
+  for(let w = 0; w < weeks; w++){ s += '<div class="hcol">';
+    for(let i = 0; i < 7; i++){ const k = addDays(start, w*7+i);
+      if(k > tk){ s += '<span class="hc fut"></span>'; continue; }
+      const inRange = k >= t.start && (!t.end || k <= t.end), on = habOn(k, t.id);
+      s += `<button class="hc${on?' on':''}${inRange?'':' off'}" ${inRange?`data-hk="${k}" data-tid="${esc(t.id)}"`:'disabled'} title="${esc(prettyDate(k))}${on?': went':''}" aria-label="${esc(prettyDate(k))}${on?', done':''}"></button>`; }
+    s += '</div>'; }
+  return s + '</div>';
+}
+function renderTrackers(){
+  const list = trackers(), tk = todayKey();
+  document.getElementById('trkList').innerHTML = list.length ? list.map(t => { const st = trackerStats(t), done = habOn(tk, t.id), ended = t.end && t.end < tk;
+    return `<article class="trk" style="--c:${t.color}">
+      <div class="trkhead"><h3>${esc(t.name)}</h3><span class="note">${ended ? `Ran ${esc(prettyDate(t.start))} – ${esc(prettyDate(t.end))}` : `Since ${esc(prettyDate(t.start))}`}</span></div>
+      <div class="trknums">
+        <div><div class="big">${st.count}</div><div class="n">day${st.count===1?'':'s'} done</div></div>
+        <div><div class="big">${st.streak}</div><div class="n">in a row now</div></div>
+        <div><div class="big">${st.best}</div><div class="n">best run</div></div>
+        <div><div class="big">${st.pct}%</div><div class="n">of ${plDays(st.span)}</div></div>
+      </div>
+      ${heatmap(t)}
+      <div class="nav">
+        ${ended ? '' : `<button class="habtile mini${done?' on':''}" data-hab="${esc(t.id)}" data-today="1" aria-pressed="${done}"><span class="habring"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>${done ? 'Done today' : 'Mark today'}</button>`}
+        <button class="mini" data-tend="${esc(t.id)}">${t.end ? 'Restart' : 'Stop tracking'}</button>
+        <button class="mini danger" data-tdel="${esc(t.id)}">Delete</button>
+      </div></article>`; }).join('')
+    : '<p class="note">No trackers yet. Start one for anything you want to count: Gym, Angamardana, reading, no sugar…</p>';
+}
+document.getElementById('trkForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const n = document.getElementById('trkName'), name = n.value.trim(), start = document.getElementById('trkStart').value || todayKey();
+  if(!name){ n.focus(); return; }
+  trackers().push({id:newId('k'), name, color: document.querySelector('#trkColors .on').dataset.col, start, end:null});
+  lifeSave(); n.value = ''; renderLife(); render();
+});
+document.getElementById('trkColors').innerHTML = TRACK_COLORS.map((c,i) => `<button type="button" class="swatch${i===3?' on':''}" data-col="${c}" style="--c:${c}" aria-label="Colour ${i+1}"></button>`).join('');
+document.getElementById('trkColors').addEventListener('click', ev => { const b = ev.target.closest('[data-col]'); if(!b) return; document.querySelectorAll('#trkColors .swatch').forEach(x => x.classList.toggle('on', x === b)); });
+document.getElementById('trkStart').value = todayKey(); document.getElementById('trkStart').max = todayKey();
+document.getElementById('trkList').addEventListener('click', ev => {
+  const h = ev.target.closest('[data-hk]'); if(h){ toggleHab(h.dataset.hk, h.dataset.tid); return; }
+  const hb = ev.target.closest('[data-hab]'); if(hb){ toggleHab(todayKey(), hb.dataset.hab); return; }
+  const e = ev.target.closest('[data-tend]'); if(e){ const t = trackers().find(x => x.id === e.dataset.tend); t.end = t.end ? null : todayKey(); lifeSave(); renderLife(); render(); return; }
+  const d = ev.target.closest('[data-tdel]'); if(d) armOrRun(d, 'Delete? Click again', () => { state.life.trackers = trackers().filter(x => x.id !== d.dataset.tdel); lifeSave(); renderLife(); render(); });
+});
+
+/* things bought */
+function renderItems(){
+  const tk = todayKey(), list = items().slice().sort((a,b) => (!!a.done - !!b.done) || (a.bought < b.bought ? 1 : -1));
+  document.getElementById('buyList').innerHTML = list.length ? list.map(it => { const used = dayDiff(it.bought, it.done || tk) + 1;
+    return `<article class="buy${it.done?' done':''}">
+      <div class="buyday"><div class="big">${used}</div><div class="n">${it.done ? 'days used' : (used===1 ? 'day in use' : 'days in use')}</div></div>
+      <div class="buymain"><h3>${esc(it.name)}</h3>
+        <div class="note">Bought ${esc(prettyDate(it.bought))}${it.done ? ` · done ${esc(prettyDate(it.done))}` : ''}${it.note ? ` · ${esc(it.note)}` : ''}</div></div>
+      <div class="nav"><button class="mini" data-bdone="${esc(it.id)}">${it.done ? 'Still using it' : 'Done using'}</button><button class="mini danger" data-bdel="${esc(it.id)}">Delete</button></div>
+    </article>`; }).join('') : '<p class="note">Nothing yet. Add something you bought and its counter starts.</p>';
+}
+document.getElementById('buyForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const n = document.getElementById('buyName'), name = n.value.trim(); if(!name){ n.focus(); return; }
+  const bought = document.getElementById('buyDate').value || todayKey(), note = document.getElementById('buyNote').value.trim();
+  items().push({id:newId('b'), name, bought, done:null, note}); lifeSave();
+  n.value = ''; document.getElementById('buyNote').value = ''; renderItems();
+});
+document.getElementById('buyDate').value = todayKey(); document.getElementById('buyDate').max = todayKey();
+document.getElementById('buyList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-bdone]'); if(b){ const it = items().find(x => x.id === b.dataset.bdone); it.done = it.done ? null : todayKey(); lifeSave(); renderItems(); return; }
+  const d = ev.target.closest('[data-bdel]'); if(d) armOrRun(d, 'Delete? Click again', () => { state.life.items = items().filter(x => x.id !== d.dataset.bdel); lifeSave(); renderItems(); });
+});
+
+/* life events: episodes per tag, days since, gaps between */
+function renderEvents(){
+  const tk = todayKey(), groups = {};
+  Object.keys(state.days).sort().forEach(k => (state.days[k].happen||[]).forEach(h => {
+    if(!h.tag) return; const key = h.tag.trim().toLowerCase(); (groups[key] = groups[key] || {name: h.tag.trim(), list: []}).list.push({k, ...h}); }));
+  const cards = Object.values(groups).map(g => {
+    // episodes: a 'start' opens one, the next 'end' closes it; a 'note' with no open episode counts as a one-day episode
+    const eps = []; let open = null;
+    g.list.forEach(e => {
+      if(e.kind === 'end'){ if(open){ open.end = e.k; open = null; } else eps.push({start: e.k, end: e.k}); }
+      else if(e.kind === 'start'){ if(!open){ open = {start: e.k, end: null}; eps.push(open); } }
+      else if(!open) eps.push({start: e.k, end: e.k});
+    });
+    const last = eps[eps.length-1], ongoing = last && !last.end;
+    const since = ongoing ? dayDiff(last.start, tk) : dayDiff(last.end, tk);
+    const gaps = eps.slice(1).map((e,i) => dayDiff(eps[i].end || eps[i].start, e.start));
+    const lens = eps.filter(e => e.end).map(e => dayDiff(e.start, e.end) + 1);
+    return {g, eps, ongoing, since, gaps, avgGap: gaps.length ? Math.round(mean(gaps)) : null, avgLen: lens.length ? Math.round(mean(lens)) : null, lastK: last.end || last.start};
+  }).sort((a,b) => a.since - b.since);
+  document.getElementById('evList').innerHTML = cards.length ? cards.map(c => {
+    const span0 = c.eps[0].start, total = Math.max(1, dayDiff(span0, tk));
+    const marks = c.eps.map(e => { const x1 = dayDiff(span0, e.start)/total*100, x2 = dayDiff(span0, e.end || tk)/total*100;
+      return `<span class="epi${e.end?'':' open'}" style="left:${x1}%;width:max(6px,${x2-x1}%)" title="${esc(prettyDate(e.start))}${e.end && e.end!==e.start?' – '+esc(prettyDate(e.end)):''}${e.end?'':' (ongoing)'}"></span>`; }).join('');
+    const gapLbls = c.gaps.map((gp,i) => { const a = c.eps[i].end || c.eps[i].start, mid = (dayDiff(span0, a) + gp/2)/total*100; return `<span class="gaplbl" style="left:${mid}%">${gp}d</span>`; }).join('');
+    return `<article class="evcard${c.ongoing?' ongoing':''}">
+      <div class="evtop"><h3>${esc(c.g.name)}</h3><span class="note">${c.eps.length} time${c.eps.length===1?'':'s'} · last ${esc(prettyDate(c.lastK))}</span></div>
+      <div class="evbig">${c.ongoing ? `<strong>${plDays(c.since + 1)}</strong> and counting` : `<strong>${plDays(c.since)}</strong> since the last one`}</div>
+      <div class="evline">${marks}${gapLbls}<span class="evnow" title="Today"></span></div>
+      <div class="note">${c.avgGap !== null ? `Usually ${plDays(c.avgGap)} between · ` : ''}${c.avgLen !== null ? `lasts about ${plDays(c.avgLen)}` : 'Log an “ended” entry to see how long it lasts'}${c.avgGap !== null && !c.ongoing && c.since > c.avgGap ? ' · already longer than your usual gap' : ''}</div>
+    </article>`; }).join('') : '<p class="note">Nothing tagged yet. In the journal, add what happened with a tag (like Fever) and mark when it started and ended.</p>';
+}
+
+function renderLife(){ renderJournal(); renderTrackers(); renderItems(); renderEvents(); }
+function openJournal(k){ jGo(k); document.getElementById('journalBox').scrollIntoView({behavior:'smooth', block:'start'}); document.getElementById('jText').focus({preventScroll:true}); }
+
 /* ---------- deleting entries ---------- */
 // A cleared day is saved as an empty log (not removed), so the deletion syncs like any other change
 // and other devices replace their copy instead of uploading the old entries again.
-function hasEntries(d){ return !!d && ((d.log && Object.keys(d.log).length) || (d.flows && d.flows.length) || (d.ev && d.ev.length) || d.sleep); }
+function hasEntries(d){ return !!d && ((d.log && Object.keys(d.log).length) || (d.flows && d.flows.length) || (d.ev && d.ev.length) || d.sleep || d.journal || (d.help && d.help.length) || (d.happen && d.happen.length) || (d.hab && d.hab.length)); }
 function loggedKeys(){ return Object.keys(state.days).filter(k => hasEntries(state.days[k])).sort(); }
 function clearDays(keys){
   keys.forEach(k => { if(state.days[k]){ state.days[k] = {log:{}}; saveDoc('d-'+k, state.days[k]); } });
@@ -1560,7 +1897,7 @@ importFile.onchange = async ()=>{
 
 /* ---------- start ---------- */
 loadLocal();
-renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); statusDefault(); startSync();
+renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); renderLife(); statusDefault(); startSync();
 setInterval(()=>{ if(!popCtx) render(); }, 60000);
 
 })();
