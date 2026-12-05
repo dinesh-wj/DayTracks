@@ -574,10 +574,16 @@ function planFor(k){
   const d = state.days[k];
   return (d && d.plan && d.plan.length) ? d.plan : tplFor(k).items;
 }
+// A time more than 12 hours before the planned start is read as after midnight, i.e. still the same day:
+// a Sleep milestone planned for 9:30 PM and logged at 5:00 AM means 5:00 AM the next morning (7h 30m late).
+const NEXT_DAY = 1440;
+function absMin(item, t){ let at = toMin(t); if(toMin(item.t) - at > 720) at += NEXT_DAY; return at; }
+const afterMidnight = at => at >= NEXT_DAY ? ' (after midnight)' : '';
+const fmtLate = d => d >= 60 ? `${Math.floor(d/60)}h${d%60 ? ' '+(d%60)+'m' : ''}` : `${d}m`;
 function evalItem(item, entry){
   if(!entry) return {k:'none'};
   if(entry.s==='miss') return {k:'miss'};
-  const at = toMin(entry.t), d = at - toMin(item.t);
+  const at = absMin(item, entry.t), d = at - toMin(item.t);
   return {k: d<=GRACE ? 'ok' : 'late', d, at};
 }
 function dayStats(plan, log){
@@ -616,13 +622,15 @@ function visibleKeys(){ const out=[]; for(let i=0;i<7;i++) out.push(addDays(view
 function axisRange(keys){
   let lo = Infinity, hi = -Infinity;
   keys.forEach(k=>{ planFor(k).forEach(it=>{ const m = toMin(it.t); lo=Math.min(lo,m); hi=Math.max(hi,m); });
-    const d = dayData(k); Object.values(d.log||{}).forEach(e=>{ if(e.t){ const m=toMin(e.t); lo=Math.min(lo,m); hi=Math.max(hi,m);} });
+    const d = dayData(k), lg = d.log || {}; planFor(k).forEach(it=>{ const e = lg[it.id]; if(e && e.t){ const m = absMin(it, e.t); lo=Math.min(lo,m); hi=Math.max(hi,m);} });
     flowsFor(k).concat(liveSegs().filter(sg=>sg.k===k)).forEach(f=>{ lo=Math.min(lo,f.s/60); hi=Math.max(hi,(f.s+f.dur)/60); });
     eventsFor(k).forEach(e=>{ lo=Math.min(lo,e.t/60); hi=Math.max(hi,e.t/60); });
     const sl = sleepFor(k); if(sl) lo = Math.min(lo, toMin(sl.wake) - 120);   // room for the 'Slept 7h 05m' label
-    const nx = sleepFor(addDays(k,1)); if(nx && toMin(nx.bed) > toMin(nx.wake)) hi = Math.max(hi, Math.min(toMin(nx.bed) + 20, 23*60)); });
+    const nx = sleepFor(addDays(k,1));
+    if(nx && toMin(nx.bed) > toMin(nx.wake)) hi = Math.max(hi, Math.min(toMin(nx.bed) + 20, 23*60));
+    else if(nx) hi = Math.max(hi, Math.min(NEXT_DAY + toMin(nx.bed) + 20, NEXT_DAY + 360)); });   // bedtime after midnight belongs to this day
   if(!isFinite(lo)){ lo = 240; hi = 1320; }
-  return [Math.max(0, Math.floor((lo-20)/60)*60), Math.min(1440, Math.ceil((hi+20)/60)*60)];
+  return [Math.max(0, Math.floor((lo-20)/60)*60), Math.min(NEXT_DAY + 360, Math.ceil((hi+20)/60)*60)];
 }
 function makeX(t0,t1){ return m => L + (m - t0)/(t1 - t0)*(W - L - R); }
 
@@ -707,8 +715,8 @@ function rowSVG(k, xs, t0, t1){
   nodes.forEach(n=>{
     const {it,e,px,ax,ay,color} = n;
     let tip = `${it.name} · planned start ${fmt12(toMin(it.t))}`;
-    if(e.k==='ok') tip += ` · started ${fmt12(e.at)}`;
-    if(e.k==='late') tip += ` · started ${fmt12(e.at)} (${e.d} min late)`;
+    if(e.k==='ok') tip += ` · started ${fmt12(e.at)}${afterMidnight(e.at)}`;
+    if(e.k==='late') tip += ` · started ${fmt12(e.at)}${afterMidnight(e.at)} (${fmtLate(e.d)} late)`;
     if(e.k==='miss') tip += ' · missed';
     if(e.k==='none') tip += ' · not logged';
     s += `<g class="hit" data-k="${k}" data-id="${esc(it.id)}" ${data.example?'':'tabindex="0" role="button"'} aria-label="${esc(tip)}"><title>${esc(tip)}</title>`;
@@ -720,7 +728,7 @@ function rowSVG(k, xs, t0, t1){
       s += `<circle cx="${ax}" cy="${ay}" r="12" fill="transparent"/>`;
       s += `<circle cx="${ax}" cy="${ay}" r="6.5" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
       if(e.k==='miss') s += `<path d="M${ax-2.6} ${ay-2.6} L${ax+2.6} ${ay+2.6} M${ax+2.6} ${ay-2.6} L${ax-2.6} ${ay+2.6}" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>`;
-      if(e.k==='late') s += `<text x="${ax}" y="${ay+17}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${e.d}m</text>`;
+      if(e.k==='late') s += `<text x="${ax}" y="${ay+17}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${fmtLate(e.d)}</text>`;
     }
     s += '</g>';
   });
@@ -794,7 +802,7 @@ function openPop(k, id, anchor){
   const pm = toMin(it.t);
   const defT = entry && entry.t ? entry.t : (isToday && nm>pm ? toHHMM(nm) : it.t);
   let cur = 'Not logged yet';
-  if(entry){ const e = evalItem(it, entry); cur = e.k==='miss' ? 'Logged as missed (didn’t start)' : e.k==='ok' ? `Started on time at ${fmt12(e.at)}` : `Started ${e.d} min late at ${fmt12(e.at)}`; }
+  if(entry){ const e = evalItem(it, entry); cur = e.k==='miss' ? 'Logged as missed (didn’t start)' : e.k==='ok' ? `Started on time at ${fmt12(e.at)}${afterMidnight(e.at)}` : `Started ${fmtLate(e.d)} late at ${fmt12(e.at)}${afterMidnight(e.at)}`; }
   pop.innerHTML = `<h3 id="popTitle">${esc(it.name)}</h3>
     <div class="meta">Planned start ${fmt12(pm)} · ${esc(prettyDate(k))}<br>${cur}</div>
     <div class="grid">
@@ -802,6 +810,7 @@ function openPop(k, id, anchor){
       ${isToday?`<button data-a="now">Started now <small class="sm">${fmt12(nm)}</small></button>`:'<button data-a="miss" class="b-miss">Didn’t start</button>'}
     </div>
     <label for="popTime">Or started at a specific time</label>
+    ${pm >= 18*60 ? '<div class="meta">A time after midnight (like 1:30 AM) counts as this same day.</div>' : ''}
     <div class="at"><input type="time" id="popTime" value="${defT}"><button data-a="at">Save</button></div>
     <div class="grid">
       ${isToday?'<button data-a="miss" class="b-miss">Didn’t start</button>':''}
@@ -1306,7 +1315,8 @@ function sleepBandSVG(k, xs, t0, t1){
   }
   const nx = sleepFor(addDays(k, 1));
   if(nx){ const b = toMin(nx.bed), w = toMin(nx.wake);
-    if(b > w) bar(xs(Math.min(b, t1 - 15)), xs(t1), false, true, `Bed ${fmt12(b)}`, `Went to bed ${fmt12(b)} · slept ${fmtHM(sleepMins(nx))}`, addDays(k,1)); }
+    if(b > w) bar(xs(Math.min(b, t1 - 15)), xs(t1), false, true, `Bed ${fmt12(b)}`, `Went to bed ${fmt12(b)} · slept ${fmtHM(sleepMins(nx))}`, addDays(k,1));
+    else if(NEXT_DAY + b < t1) bar(xs(NEXT_DAY + b), xs(t1), false, true, `Bed ${fmt12(b)}`, `Went to bed ${fmt12(b)} (after midnight) · slept ${fmtHM(sleepMins(nx))}`, addDays(k,1)); }
   return s;
 }
 
