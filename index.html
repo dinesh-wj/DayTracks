@@ -290,7 +290,10 @@ body{overflow-x:clip}
   .lifebox,.planbox,.flowbox{padding:14px}
   input,select,textarea{font-size:16px}      /* iOS zooms in on fields smaller than 16px */
   .trknums .big,.big{font-size:22px}
-  .buy{flex-wrap:wrap}
+  .buy{flex-wrap:wrap;gap:10px}
+  .buy .buyday{min-width:64px}
+  .buy .buymain{flex:1 1 0}
+  .buy .buyact{flex-basis:100%;justify-content:flex-end}
   .coolgrid,.trkgrid,.evgrid{grid-template-columns:1fr}
   .flowtimer{font-size:26px}
   .jgrid{grid-template-columns:minmax(0,1fr)}
@@ -299,6 +302,8 @@ body{overflow-x:clip}
   .stat .v{font-size:19px}
 }
 textarea{width:100%;min-width:0}
+.retiredtoggle{align-self:flex-start}
+.buygrid.retired{margin-top:4px}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -1948,15 +1953,24 @@ document.getElementById('view-journal').addEventListener('click', ev => {
 });
 
 /* things bought */
+// Items are never deleted: "Retire" freezes the day count and moves the item to the retired list.
+let showRetired = false;
+function buyCard(it, tk){
+  const used = dayDiff(it.bought, it.done || tk) + 1;
+  return `<article class="buy${it.done?' done':''}">
+    <div class="buyday"><div class="big">${used}</div><div class="n">${it.done ? (used===1?'day used':'days used') : (used===1 ? 'day in use' : 'days in use')}</div></div>
+    <div class="buymain"><h3>${esc(it.name)}</h3>
+      <div class="note">Bought ${esc(prettyDate(it.bought))}${it.done ? ` · retired ${esc(prettyDate(it.done))}` : ''}${it.note ? ` · ${esc(it.note)}` : ''}</div></div>
+    <div class="nav buyact"><button class="mini" data-bdone="${esc(it.id)}">${it.done ? 'Bring back' : 'Retire'}</button></div>
+  </article>`;
+}
 function renderItems(){
-  const tk = todayKey(), list = items().slice().sort((a,b) => (!!a.done - !!b.done) || (a.bought < b.bought ? 1 : -1));
-  document.getElementById('buyList').innerHTML = list.length ? list.map(it => { const used = dayDiff(it.bought, it.done || tk) + 1;
-    return `<article class="buy${it.done?' done':''}">
-      <div class="buyday"><div class="big">${used}</div><div class="n">${it.done ? 'days used' : (used===1 ? 'day in use' : 'days in use')}</div></div>
-      <div class="buymain"><h3>${esc(it.name)}</h3>
-        <div class="note">Bought ${esc(prettyDate(it.bought))}${it.done ? ` · done ${esc(prettyDate(it.done))}` : ''}${it.note ? ` · ${esc(it.note)}` : ''}</div></div>
-      <div class="nav"><button class="mini" data-bdone="${esc(it.id)}">${it.done ? 'Still using it' : 'Done using'}</button><button class="mini danger" data-bdel="${esc(it.id)}">Delete</button></div>
-    </article>`; }).join('') : '<p class="note">Nothing yet. Add something you bought and its counter starts.</p>';
+  const tk = todayKey(), byNew = (a,b) => a.bought < b.bought ? 1 : -1;
+  const active = items().filter(it => !it.done).sort(byNew), retired = items().filter(it => it.done).sort((a,b) => a.done < b.done ? 1 : -1);
+  let html = active.length ? active.map(it => buyCard(it, tk)).join('') : '<p class="note">Nothing in use. Add something you bought and its counter starts.</p>';
+  if(retired.length) html += `<button class="mini retiredtoggle" data-bret="1" aria-expanded="${showRetired}">${showRetired ? 'Hide' : 'Show'} retired (${retired.length})</button>`
+    + (showRetired ? `<div class="buygrid retired">${retired.map(it => buyCard(it, tk)).join('')}</div>` : '');
+  document.getElementById('buyList').innerHTML = html;
 }
 document.getElementById('buyForm').addEventListener('submit', ev => {
   ev.preventDefault(); const n = document.getElementById('buyName'), name = n.value.trim(); if(!name){ n.focus(); return; }
@@ -1966,8 +1980,8 @@ document.getElementById('buyForm').addEventListener('submit', ev => {
 });
 document.getElementById('buyDate').value = todayKey(); document.getElementById('buyDate').max = todayKey();
 document.getElementById('buyList').addEventListener('click', ev => {
-  const b = ev.target.closest('[data-bdone]'); if(b){ const it = items().find(x => x.id === b.dataset.bdone); it.done = it.done ? null : todayKey(); lifeSave(); renderItems(); return; }
-  const d = ev.target.closest('[data-bdel]'); if(d) armOrRun(d, 'Delete? Click again', () => { state.life.items = items().filter(x => x.id !== d.dataset.bdel); lifeSave(); renderItems(); });
+  if(ev.target.closest('[data-bret]')){ showRetired = !showRetired; renderItems(); return; }
+  const b = ev.target.closest('[data-bdone]'); if(b){ const it = items().find(x => x.id === b.dataset.bdone); it.done = it.done ? null : todayKey(); lifeSave(); renderItems(); }
 });
 
 /* life events: episodes per tag, days since, gaps between */
@@ -2073,7 +2087,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.06.2';
+const APP_VERSION = '2026.12.06.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
