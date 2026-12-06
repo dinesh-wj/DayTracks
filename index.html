@@ -276,6 +276,29 @@ textarea:focus{border-color:var(--accent);outline:none}
 .coolmain h3{font-size:16px}
 .coolnav{margin-top:6px}
 .coolnav .trklog{margin-left:0}
+.ver{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted);vertical-align:middle;padding:2px 7px;border:1px solid var(--line);border-radius:99px;letter-spacing:0}
+.nav{flex-wrap:wrap}
+body{overflow-x:clip}
+@media (max-width:640px){
+  body{padding:16px 12px 40px}
+  .sub{font-size:14px}
+  .top .nav{width:100%}
+  .top .nav .range{min-width:0;flex:1 1 100%;text-align:left;order:-1}
+  .tabs{gap:0}
+  .tabs a{flex:1 1 0;text-align:center;white-space:normal;font-size:14px;padding:10px 6px;line-height:1.25}
+  #jDate{display:none}
+  .lifebox,.planbox,.flowbox{padding:14px}
+  input,select,textarea{font-size:16px}      /* iOS zooms in on fields smaller than 16px */
+  .trknums .big,.big{font-size:22px}
+  .buy{flex-wrap:wrap}
+  .coolgrid,.trkgrid,.evgrid{grid-template-columns:1fr}
+  .flowtimer{font-size:26px}
+  .jgrid{grid-template-columns:minmax(0,1fr)}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{padding:10px 12px}
+  .stat .v{font-size:19px}
+}
+textarea{width:100%;min-width:0}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -285,7 +308,7 @@ footer{font-size:13px;color:var(--muted)}
 <div class="wrap">
   <div class="top">
     <div>
-      <h1>Day Tracks</h1>
+      <h1>Day Tracks <span class="ver" id="verTag"></span></h1>
       <p class="sub">Each day is a line of milestones. Each milestone is tracked by its start time. Your actual path rides the line when you start on time, dips below it when you start late, and drops to the bottom lane when you miss one. Click any milestone to log it.</p>
     </div>
     <div class="nav">
@@ -535,7 +558,7 @@ footer{font-size:13px;color:var(--muted)}
   </div>
 
   <footer class="planhead">
-    <span id="saveStatus">Loading your days…</span>
+    <span><span id="saveStatus">Loading your days…</span> · <span id="verFoot"></span></span>
     <span class="nav">
       <button id="exportBtn">Download backup</button>
       <button id="importBtn">Restore from backup</button>
@@ -2047,6 +2070,12 @@ document.getElementById('coolList').addEventListener('click', ev => {
 });
 let coolDay = todayKey();
 setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCools(); } }, 60000);   // a cooldown can come due while the page is open overnight
+
+/* ---------- version ---------- */
+// Bump on every published change: year.month.day.release-that-day
+const APP_VERSION = '2026.12.06.2';
+document.getElementById('verTag').textContent = 'v' + APP_VERSION;
+document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
 /* ---------- views ---------- */
 const VIEWS = ['flow','sleep','journal'];
