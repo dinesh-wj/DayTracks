@@ -324,6 +324,7 @@ textarea{width:100%;min-width:0}
 .subtabs a.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
 #view-journal > section[hidden]{display:none}
 @media (max-width:640px){ .subtabs a{font-size:13px;padding:6px 12px} }
+.hmonth.flat{position:static;border:0;padding:6px 0 0}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -580,6 +581,10 @@ footer{font-size:13px;color:var(--muted)}
 
   <section class="lifebox" id="buyBox" data-sub="bought" aria-labelledby="buyTitle">
     <div class="planhead"><h2 id="buyTitle">Things I bought</h2></div>
+    <div class="histbar">
+      <input type="search" id="buySearch" placeholder="Search by name or note…" aria-label="Search things you bought">
+      <span class="note" id="buyCount" aria-live="polite"></span>
+    </div>
     <div class="buygrid" id="buyList"></div>
     <form id="buyForm" class="tplmeta">
       <label for="buyName">Bought</label><input id="buyName" type="text" placeholder="e.g. Bidet shower for bathroom 2">
@@ -2017,12 +2022,20 @@ function buyCard(it, tk){
 }
 function renderItems(){
   const tk = todayKey(), byNew = (a,b) => a.bought < b.bought ? 1 : -1;
-  const active = items().filter(it => !it.done).sort(byNew), retired = items().filter(it => it.done).sort((a,b) => a.done < b.done ? 1 : -1);
-  let html = active.length ? active.map(it => buyCard(it, tk)).join('') : '<p class="note">Nothing in use. Add something you bought and its counter starts.</p>';
-  if(retired.length) html += `<button class="mini retiredtoggle" data-bret="1" aria-expanded="${showRetired}">${showRetired ? 'Hide' : 'Show'} retired (${retired.length})</button>`
-    + (showRetired ? `<div class="buygrid retired">${retired.map(it => buyCard(it, tk)).join('')}</div>` : '');
+  // search matches any part of the name or note, ignoring case; retired matches are shown too
+  const q = document.getElementById('buySearch').value.trim().toLowerCase();
+  const hit = it => !q || (it.name + ' ' + (it.note||'')).toLowerCase().includes(q);
+  const active = items().filter(it => !it.done && hit(it)).sort(byNew), retired = items().filter(it => it.done && hit(it)).sort((a,b) => a.done < b.done ? 1 : -1);
+  const openRetired = showRetired || (q && retired.length);
+  let html = active.length ? active.map(it => buyCard(it, tk)).join('')
+    : q ? (retired.length ? '' : `<p class="note">Nothing matches “${esc(q)}”.</p>`) : '<p class="note">Nothing in use. Add something you bought and its counter starts.</p>';
+  if(retired.length) html += (q ? `<div class="hmonth flat">Retired</div>` : `<button class="mini retiredtoggle" data-bret="1" aria-expanded="${showRetired}">${showRetired ? 'Hide' : 'Show'} retired (${retired.length})</button>`)
+    + (openRetired ? `<div class="buygrid retired">${retired.map(it => buyCard(it, tk)).join('')}</div>` : '');
   document.getElementById('buyList').innerHTML = html;
+  const n = active.length + retired.length;
+  document.getElementById('buyCount').textContent = q ? `${n} match${n===1?'':'es'}` : `${items().filter(it=>!it.done).length} in use · ${items().filter(it=>it.done).length} retired`;
 }
+document.getElementById('buySearch').addEventListener('input', renderItems);
 document.getElementById('buyForm').addEventListener('submit', ev => {
   ev.preventDefault(); const n = document.getElementById('buyName'), name = n.value.trim(); if(!name){ n.focus(); return; }
   const bought = document.getElementById('buyDate').value || todayKey(), note = document.getElementById('buyNote').value.trim();
@@ -2138,7 +2151,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.06.5';
+const APP_VERSION = '2026.12.06.6';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
