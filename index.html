@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day Tracks</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Day Tracks">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#11131B">
 <script>try{ const t = localStorage.getItem('daytracks.theme'); if(t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t); }catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -345,6 +352,10 @@ textarea{width:100%;min-width:0}
 .board.dragging{cursor:grabbing;user-select:none}
 .board.dragging *{cursor:grabbing!important}
 #alertBtn.on{border-color:var(--ok);color:var(--ok)}
+.alerthelp{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.alerthelp[hidden]{display:none}
+.alerthelp ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.alerthelp .mini{align-self:flex-start}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -368,6 +379,15 @@ footer{font-size:13px;color:var(--muted)}
   </div>
 
   <div class="syncbar" id="sync" aria-live="polite"></div>
+
+  <div class="alerthelp" id="alertHelp" hidden>
+    <strong>Getting milestone alerts on iPhone</strong>
+    <ol>
+      <li><strong>Most reliable:</strong> each morning (or whenever your plan changes), press <strong>Add today to Calendar</strong> above the timeline. Your iPhone Calendar then alerts you 1 minute before each milestone, even when Day Tracks is closed.</li>
+      <li><strong>In-app alerts:</strong> in Safari tap the Share button, then <strong>Add to Home Screen</strong>. Open Day Tracks from its new icon and tap <strong>Alerts off</strong> to allow notifications. iPhone only delivers these while Day Tracks is open on screen.</li>
+    </ol>
+    <button class="mini" id="alertHelpClose">Close</button>
+  </div>
 
   <div class="coolalert" id="coolAlert" role="status" hidden></div>
 
@@ -435,6 +455,7 @@ footer{font-size:13px;color:var(--muted)}
       <span class="nav zoomnav">
         <button id="zOut" aria-label="Zoom out">−</button><span class="zlabel" id="zLabel" aria-live="polite"></span><button id="zIn" aria-label="Zoom in">+</button>
         <button id="zFit" title="See the whole day at once">Fit day</button><button id="zAuto">Reset</button>
+        <button id="icsBtn" title="Adds today’s remaining milestones to your calendar, each with an alert 1 minute before">Add today to Calendar</button>
         <span class="note zhint">Drag to move · Ctrl + scroll, or scroll over the hours, to zoom</span>
       </span>
       <span class="nav" id="scrollNav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
@@ -673,6 +694,11 @@ const todayKey = () => keyOf(new Date());
 const nowMin = () => { const d = new Date(); return d.getHours()*60+d.getMinutes(); };
 const prettyDate = k => fromKey(k).toLocaleDateString(undefined,{weekday:'short', day:'numeric', month:'short'});
 
+// Service worker (sw.js) lets Home Screen apps and Android show notifications; it caches nothing.
+let swReg = null;
+try{ if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(r => swReg = r).catch(() => {}); }catch(e){}
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = (() => { try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }catch(e){ return false; } })();
 let state = { life: {trackers: [], items: []}, live: {start: null}, templates: [{id:'t-default', name:'Default', items: clone(DEFAULT_PLAN)}], defaultTpl: 't-default', tplU: 0, days: {} };
 let draft = null;                 // template editor copy: {name, items}
 let editId = null;                // template open in the editor
@@ -1402,7 +1428,12 @@ function editDay(k){ return state.days[k] ? clone(state.days[k]) : {log:{}}; }
 function putDay(k, d){ state.days[k] = d; saveDoc('d-'+k, d); }
 
 function notifyUser(title, body, tag){
-  try{ if('Notification' in window && Notification.permission === 'granted'){ const n = new Notification(title, {body, tag: tag || 'daytracks-flow'}); n.onclick = () => { window.focus(); n.close(); }; } }catch(e){}
+  try{
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {body, tag: tag || 'daytracks-flow', icon: 'icon-192.png', badge: 'icon-192.png'};
+    if(swReg && swReg.showNotification){ swReg.showNotification(title, opts); return; }   // required on iPhone/Android
+    const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); };
+  }catch(e){}
 }
 function askNotify(){ try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }
 
@@ -2290,7 +2321,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.5';
+const APP_VERSION = '2026.12.07.6';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2302,12 +2333,12 @@ const canNotify = () => 'Notification' in window;
 function syncAlertBtn(){
   const b = document.getElementById('alertBtn'), denied = canNotify() && Notification.permission === 'denied';
   const on = alertsOn() && canNotify() && Notification.permission === 'granted';
-  b.textContent = !canNotify() ? 'Alerts unavailable' : denied ? 'Alerts blocked' : on ? 'Alerts on' : 'Alerts off';
+  b.textContent = !canNotify() ? (isIOS ? 'Alerts: how to' : 'Alerts unavailable') : denied ? 'Alerts blocked' : on ? 'Alerts on' : 'Alerts off';
   b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
   b.title = !canNotify() ? 'This browser can’t show notifications' : denied ? 'Notifications are blocked for this site. Allow them in your browser’s site settings, then click here.' : 'A desktop notification 1 minute before each milestone';
 }
 document.getElementById('alertBtn').onclick = async () => {
-  if(!canNotify()) return;
+  if(!canNotify()){ const h = document.getElementById('alertHelp'); h.hidden = !h.hidden; return; }
   if(alertsOn() && Notification.permission === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'off'); }catch(e){} syncAlertBtn(); return; }
   let perm = Notification.permission;
   if(perm === 'default'){ try{ perm = await Notification.requestPermission(); }catch(e){} }
@@ -2329,6 +2360,35 @@ function checkMilestoneAlerts(){
   });
   try{ localStorage.setItem(ALERTED_KEY, JSON.stringify(sent)); }catch(e){}
 }
+document.getElementById('alertHelpClose').onclick = () => { document.getElementById('alertHelp').hidden = true; };
+
+/* today's milestones as calendar events, each with a 1-minute alert */
+function buildICS(k){
+  const plan = [...planFor(k)].sort((a,b) => toMin(a.t) - toMin(b.t)), log = (state.days[k] && state.days[k].log) || {};
+  const from = k === todayKey() ? nowMin() : -1, ymd = k.replace(/-/g,'');
+  const stamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const at = m => { const d = new Date(fromKey(k).getTime() + m*60000); return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}00`; };
+  const txt = v => String(v).replace(/\\/g,'\\\\').replace(/[,;]/g, m => '\\'+m).replace(/\n/g,'\\n');
+  const tpl = tplFor(k).name, ev = [];
+  plan.forEach((it, i) => {
+    const start = toMin(it.t); if(start <= from || log[it.id]) return;
+    const end = plan[i+1] ? toMin(plan[i+1].t) : start + 30;
+    ev.push(['BEGIN:VEVENT', `UID:${ymd}-${it.id}@daytracks`, `DTSTAMP:${stamp}`, `DTSTART:${at(start)}`, `DTEND:${at(Math.max(end, start+1))}`,
+      `SUMMARY:${txt(it.name)}`, `DESCRIPTION:${txt('Day Tracks · ' + tpl)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${txt(it.name + ' in 1 minute')}`, 'TRIGGER:-PT1M', 'END:VALARM', 'END:VEVENT'].join('\r\n'));
+  });
+  if(!ev.length) return null;
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Day Tracks//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+document.getElementById('icsBtn').onclick = ev => {
+  const k = todayKey(), ics = buildICS(k), b = ev.currentTarget;
+  if(!ics){ b.textContent = 'Nothing left today'; setTimeout(() => b.textContent = 'Add today to Calendar', 2500); return; }
+  const a = document.createElement('a');
+  if(isIOS){ a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); a.target = '_blank'; }   // iPhone opens it in Calendar
+  else { a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `day-tracks-${k}.ics`; setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
 syncAlertBtn();
 setInterval(checkMilestoneAlerts, 10000);
 document.addEventListener('visibilitychange', syncAlertBtn);
