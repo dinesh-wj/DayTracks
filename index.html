@@ -1439,7 +1439,8 @@ function putDay(k, d){ state.days[k] = d; saveDoc('d-'+k, d); }
 function notifyUser(title, body, tag){
   try{
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
-    const opts = {body, tag: tag || 'daytracks-flow', icon: 'icon-192.png', badge: 'icon-192.png'};
+    // A notification that reuses an earlier one's tag silently replaces it (no pop-up), so every alert gets its own tag.
+    const opts = {body, tag: (tag || 'daytracks') + '-' + Date.now(), icon: 'icon-192.png', badge: 'icon-192.png', renotify: true, silent: false};
     const direct = () => { try{ const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} };
     // through the service worker when it's running (required on iPhone/Android), otherwise directly
     if(swReg && swReg.active && swReg.showNotification) swReg.showNotification(title, opts).catch(direct); else direct();
@@ -2331,7 +2332,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.8';
+const APP_VERSION = '2026.12.07.9';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
