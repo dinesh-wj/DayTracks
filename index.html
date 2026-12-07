@@ -334,6 +334,13 @@ textarea{width:100%;min-width:0}
 .hscroll::-webkit-scrollbar-thumb,.board::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:8px}
 .hscroll::-webkit-scrollbar-track,.board::-webkit-scrollbar-track{background:transparent}
 .hscroll,.board{scrollbar-color:color-mix(in srgb,var(--accent) 55%,var(--line)) transparent}
+.zoomnav{align-items:center}
+.zoomnav > button:first-child,#zIn{width:34px;font-size:17px;padding:4px 0}
+.zlabel{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:78px;text-align:center}
+.zhint{margin-left:6px}
+#scrollNav[hidden]{display:none}
+.ruler{cursor:zoom-in}
+@media (max-width:640px){ .zhint{display:none} }
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -419,9 +426,13 @@ footer{font-size:13px;color:var(--muted)}
   <div class="banner" id="banner" hidden></div>
 
   <div class="boardwrap">
-    <div class="boardbar" id="boardBar" hidden>
-      <span class="note">This plan is wider than the screen. Scroll sideways, or jump:</span>
-      <span class="nav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
+    <div class="boardbar" id="boardBar">
+      <span class="nav zoomnav">
+        <button id="zOut" aria-label="Zoom out">−</button><span class="zlabel" id="zLabel" aria-live="polite"></span><button id="zIn" aria-label="Zoom in">+</button>
+        <button id="zFit" title="See the whole day at once">Fit day</button><button id="zAuto">Reset</button>
+        <span class="note zhint">Ctrl + scroll on the timeline, or scroll over the hours, to zoom</span>
+      </span>
+      <span class="nav" id="scrollNav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
     </div>
     <div class="hscroll" id="hscroll" aria-hidden="true"><div id="hscrollInner"></div></div>
     <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
@@ -932,7 +943,7 @@ function rulerSVG(xs, t0, t1){
     const x = xs(toMin(it.t)); const w = it.name.length*6.6 + 14;
     const cx = Math.min(Math.max(x, L + w/2), W - R - w/2);
     let tier = tiers.findIndex(end => end <= cx - w/2);
-    if(tier === -1){ tier = tiers.length; tiers.push(0); }
+    if(tier === -1){ if(tiers.length >= 4) return; tier = tiers.length; tiers.push(0); }   // zoomed out: skip names that don't fit
     tiers[tier] = cx + w/2; placed.push({it,x,cx,tier});
   });
   const n = Math.max(1, tiers.length); const H = n*17 + 40;
@@ -1020,7 +1031,7 @@ function rowSVG(k, xs, t0, t1){
       s += `<circle cx="${ax}" cy="${ay}" r="12" fill="transparent"/>`;
       s += `<circle cx="${ax}" cy="${ay}" r="6.5" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
       if(e.k==='miss') s += `<path d="M${ax-2.6} ${ay-2.6} L${ax+2.6} ${ay+2.6} M${ax+2.6} ${ay-2.6} L${ax-2.6} ${ay+2.6}" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>`;
-      if(e.k==='late'){ lblRow = ax - lblX < 38 ? 1 - lblRow : 0; lblX = ax; } if(e.k==='late') s += `<text x="${ax}" y="${ay+17+lblRow*12}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${fmtLate(e.d)}</text>`;
+      if(e.k==='late'){ lblRow = ax - lblX < 38 ? 1 - lblRow : 0; lblX = ax; } if(e.k==='late' && curPerMin >= 1.3) s += `<text x="${ax}" y="${ay+17+lblRow*12}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${fmtLate(e.d)}</text>`;
     }
     s += '</g>';
   });
@@ -1035,8 +1046,13 @@ function render(){
   // keep neighbouring milestones at least ~20px apart: find the tightest gap in the plans on screen
   let gap = Infinity;
   keys.forEach(k => { const ts = planFor(k).map(it => toMin(it.t)).sort((a,b)=>a-b); for(let i = 1; i < ts.length; i++) if(ts[i] > ts[i-1]) gap = Math.min(gap, ts[i] - ts[i-1]); });
-  const perMin = Math.max((1200 - L - R)/(t1 - t0), isFinite(gap) ? 20/gap : 0);
-  W = Math.min(4800, Math.max(1200, Math.round((t1 - t0)*perMin) + L + R));
+  const autoPer = Math.max((1200 - L - R)/(t1 - t0), isFinite(gap) ? 20/gap : 0);
+  const viewW = boardEl().clientWidth || 1200, fitPer = (viewW - L - R)/(t1 - t0);
+  const perMin = zoomPerMin === null ? autoPer : Math.min(MAX_PER_MIN, Math.max(fitPer, zoomPerMin));
+  W = zoomPerMin === null ? Math.min(4800, Math.max(1200, Math.round((t1 - t0)*perMin) + L + R)) : Math.max(viewW, Math.round((t1 - t0)*perMin) + L + R);
+  curPerMin = (W - L - R)/(t1 - t0); curT0 = t0; curFit = Math.abs(curPerMin - fitPer) < 0.01;
+  document.getElementById('zLabel').textContent = curFit ? 'Whole day' : `${Math.round(curPerMin*60)} px/hr`;
+  document.getElementById('zOut').disabled = curFit; document.getElementById('zIn').disabled = curPerMin >= MAX_PER_MIN - 0.01;
   const xs = makeX(t0,t1);
   const bi = document.getElementById('boardInner'); bi.style.width = bi.style.minWidth = W + 'px';
   document.getElementById('hscrollInner').style.width = W + 'px';
@@ -1045,7 +1061,7 @@ function render(){
   document.getElementById('next').disabled = viewEnd >= tk;
   document.getElementById('gotoday').disabled = viewEnd === tk;
 
-  let html = `<div style="padding:12px 0 0">${state.templates.length>1?`<div class="rulercap">Milestone names shown for today’s plan: <strong>${esc(tplFor(tk).name)}</strong></div>`:''}${rulerSVG(xs,t0,t1)}</div>`;
+  let html = `<div class="ruler" style="padding:12px 0 0">${state.templates.length>1?`<div class="rulercap">Milestone names shown for today’s plan: <strong>${esc(tplFor(tk).name)}</strong></div>`:''}${rulerSVG(xs,t0,t1)}</div>`;
   keys.forEach(k=>{
     const d = dayData(k), st = dayStats(planFor(k), d.log), isToday = k===tk, future = k>tk;
     const fs = flowSecs(k), evs = eventsFor(k), nD = evs.filter(e=>e.k==='d').length, nW = evs.length - nD;
@@ -1077,10 +1093,13 @@ function render(){
   syncBoardBar();
 }
 let lastNowX = null, autoScrolled = false;
+// zoom: null = automatic width; otherwise pixels per minute, from "whole day on screen" up to MAX_PER_MIN
+const MAX_PER_MIN = 8;
+let zoomPerMin = null, curPerMin = 1, curT0 = 0, curFit = false, zoomRaf = 0, zoomFactor = 1, zoomX = null;
 const boardEl = () => document.getElementById('board');
 function syncBoardBar(){
   const b = boardEl(), wide = W > b.clientWidth + 4;
-  document.getElementById('boardBar').hidden = !wide;
+  document.getElementById('scrollNav').hidden = !wide;
   document.getElementById('hscroll').hidden = !wide;
   document.getElementById('bNow').disabled = lastNowX === null;
   if(wide && !autoScrolled && lastNowX !== null && b.clientWidth){ autoScrolled = true; scrollBoardTo(lastNowX - b.clientWidth*0.35); }
@@ -1204,7 +1223,28 @@ mirror(document.getElementById('board'), document.getElementById('hscroll'));
 document.getElementById('bLeft').onclick = () => scrollBoardTo(boardEl().scrollLeft - boardEl().clientWidth*0.7);
 document.getElementById('bRight').onclick = () => scrollBoardTo(boardEl().scrollLeft + boardEl().clientWidth*0.7);
 document.getElementById('bNow').onclick = () => { if(lastNowX !== null) scrollBoardTo(lastNowX - boardEl().clientWidth*0.35); };
-window.addEventListener('resize', () => syncBoardBar());
+window.addEventListener('resize', () => { if(curFit) render(); syncBoardBar(); });
+// Zoom keeps the time under the pointer (or the middle of the view) in place.
+function zoomBy(factor, clientX){
+  zoomFactor *= factor; if(clientX !== undefined) zoomX = clientX;
+  if(zoomRaf) return;
+  zoomRaf = requestAnimationFrame(() => {
+    const b = boardEl(), rect = b.getBoundingClientRect(), mx = zoomX === null ? b.clientWidth/2 : zoomX - rect.left;
+    const tm = curT0 + (b.scrollLeft + mx - L)/curPerMin;
+    zoomPerMin = curPerMin * zoomFactor; zoomFactor = 1; zoomX = null; zoomRaf = 0;
+    if(!popCtx) render(); else return;
+    scrollBoardTo(L + (tm - curT0)*curPerMin - mx);
+  });
+}
+document.getElementById('board').addEventListener('wheel', ev => {
+  if(!(ev.ctrlKey || ev.metaKey || ev.target.closest('.ruler'))) return;   // plain wheel elsewhere scrolls the page as usual
+  ev.preventDefault();
+  zoomBy(Math.exp(-Math.max(-60, Math.min(60, ev.deltaY)) * 0.004), ev.clientX);
+}, {passive: false});
+document.getElementById('zIn').onclick = () => zoomBy(1.4);
+document.getElementById('zOut').onclick = () => zoomBy(1/1.4);
+document.getElementById('zFit').onclick = () => { zoomPerMin = 0; render(); scrollBoardTo(0); };
+document.getElementById('zAuto').onclick = () => { zoomPerMin = null; autoScrolled = false; render(); };
 
 /* ---------- nav ---------- */
 document.getElementById('prev').onclick = ()=>{ viewEnd = addDays(viewEnd,-7); closePop(); render(); };
@@ -2224,7 +2264,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.2';
+const APP_VERSION = '2026.12.07.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
