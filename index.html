@@ -344,6 +344,7 @@ textarea{width:100%;min-width:0}
 .board{cursor:grab}
 .board.dragging{cursor:grabbing;user-select:none}
 .board.dragging *{cursor:grabbing!important}
+#alertBtn.on{border-color:var(--ok);color:var(--ok)}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -361,6 +362,7 @@ footer{font-size:13px;color:var(--muted)}
       <span class="range tlnav" id="range"></span>
       <button id="next" class="tlnav" aria-label="Show the next 7 days">Later ›</button>
       <button id="gotoday" class="tlnav">Today</button>
+      <button id="alertBtn" aria-pressed="false" title="A desktop notification 1 minute before each milestone">Alerts off</button>
       <button id="themeBtn" aria-pressed="false" title="Switch between light and dark">Dark mode</button>
     </div>
   </div>
@@ -1399,8 +1401,8 @@ function eventsIn(k, s, dur){ return eventsFor(k).filter(e => e.t >= s && e.t <=
 function editDay(k){ return state.days[k] ? clone(state.days[k]) : {log:{}}; }
 function putDay(k, d){ state.days[k] = d; saveDoc('d-'+k, d); }
 
-function notifyUser(title, body){
-  try{ if('Notification' in window && Notification.permission === 'granted') new Notification(title, {body, tag:'daytracks-flow'}); }catch(e){}
+function notifyUser(title, body, tag){
+  try{ if('Notification' in window && Notification.permission === 'granted'){ const n = new Notification(title, {body, tag: tag || 'daytracks-flow'}); n.onclick = () => { window.focus(); n.close(); }; } }catch(e){}
 }
 function askNotify(){ try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }
 
@@ -2288,9 +2290,48 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.4';
+const APP_VERSION = '2026.12.07.5';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
+
+/* ---------- milestone alerts ---------- */
+// One minute before each of today's milestones, a desktop notification (this device only; the page must be open).
+const ALERT_KEY = 'daytracks.alerts', ALERTED_KEY = 'daytracks.alerted';
+const alertsOn = () => { try{ return localStorage.getItem(ALERT_KEY) === 'on'; }catch(e){ return false; } };
+const canNotify = () => 'Notification' in window;
+function syncAlertBtn(){
+  const b = document.getElementById('alertBtn'), denied = canNotify() && Notification.permission === 'denied';
+  const on = alertsOn() && canNotify() && Notification.permission === 'granted';
+  b.textContent = !canNotify() ? 'Alerts unavailable' : denied ? 'Alerts blocked' : on ? 'Alerts on' : 'Alerts off';
+  b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
+  b.title = !canNotify() ? 'This browser can’t show notifications' : denied ? 'Notifications are blocked for this site. Allow them in your browser’s site settings, then click here.' : 'A desktop notification 1 minute before each milestone';
+}
+document.getElementById('alertBtn').onclick = async () => {
+  if(!canNotify()) return;
+  if(alertsOn() && Notification.permission === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'off'); }catch(e){} syncAlertBtn(); return; }
+  let perm = Notification.permission;
+  if(perm === 'default'){ try{ perm = await Notification.requestPermission(); }catch(e){} }
+  if(perm === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'on'); }catch(e){} notifyUser('Milestone alerts are on', 'You’ll get a heads-up 1 minute before each milestone while Day Tracks is open.', 'daytracks-next'); }
+  syncAlertBtn();
+};
+function checkMilestoneAlerts(){
+  if(!alertsOn() || !canNotify() || Notification.permission !== 'granted') return;
+  const tk = todayKey(), nowS = secOfDay(new Date()), log = (state.days[tk] && state.days[tk].log) || {};
+  let sent; try{ sent = JSON.parse(localStorage.getItem(ALERTED_KEY) || '{}'); }catch(e){ sent = {}; }
+  if(sent.day !== tk) sent = {day: tk, ids: []};
+  const plan = [...planFor(tk)].sort((a,b) => toMin(a.t) - toMin(b.t));
+  plan.forEach((it, i) => {
+    const left = toMin(it.t)*60 - nowS;
+    if(left <= 0 || left > 60 || log[it.id] || sent.ids.includes(it.id)) return;
+    const next = plan[i+1], len = next ? toMin(next.t) - toMin(it.t) : null;
+    notifyUser(`${it.name} in 1 minute`, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtDur(len*60)} until ${next.name}` : ''}`, 'daytracks-next');
+    sent.ids.push(it.id);
+  });
+  try{ localStorage.setItem(ALERTED_KEY, JSON.stringify(sent)); }catch(e){}
+}
+syncAlertBtn();
+setInterval(checkMilestoneAlerts, 10000);
+document.addEventListener('visibilitychange', syncAlertBtn);
 
 /* ---------- views ---------- */
 const VIEWS = ['flow','sleep','journal'], SUBS = ['day','helping','trackers','wait','events','bought'];
