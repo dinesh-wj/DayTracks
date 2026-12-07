@@ -442,6 +442,12 @@ footer{font-size:13px;color:var(--muted)}
       <button id="delTpl">Delete template</button>
     </div>
     <p class="note">The default plan is used on any day you haven't picked a template for. To pick one, use the menu beside a day's date. Past days keep the plan they had when you logged them. <span id="planDirty"></span></p>
+    <details class="addflow" id="pasteBox">
+      <summary>Paste a list of milestones</summary>
+      <p class="note">One per line: a start time, then the name. 24-hour (<code>06:30 Work 1</code>) or AM/PM (<code>6:30 AM Work 1</code>) both work. This replaces the milestones in the template you’re editing; check them below, then press Save template.</p>
+      <textarea id="pasteText" rows="8" placeholder="06:30 Work 1&#10;07:30 Meditation&#10;07:40 Rest"></textarea>
+      <div class="nav"><button id="pasteApply" class="primary">Use this list</button><span class="note" id="pasteMsg" aria-live="polite"></span></div>
+    </details>
     <div class="planlist" id="planList"></div>
     <div class="nav">
       <button id="addItem">Add milestone</button>
@@ -611,7 +617,7 @@ footer{font-size:13px;color:var(--muted)}
 <script>
 (function(){
 const GRACE = 0;            // any minute after the planned time counts as late
-const W = 1200, L = 28, R = 28;
+let W = 1200; const L = 28, R = 28;   // W grows for plans with milestones only minutes apart
 const ROW_H = 132, PLAN_Y = 26, MISS_Y = 88;   // missed lane sits low enough to leave room for late labels
 const LS_KEY = 'daytracks.v1';
 
@@ -981,6 +987,7 @@ function rowSVG(k, xs, t0, t1){
     for(let i=1;i<pts.length;i++){ const [a,b]=pts[i-1], [c,e]=pts[i]; const m=(c-a)/2; d += ` C${a+m} ${b} ${c-m} ${e} ${c} ${e}`; }
     s += `<path class="apath" d="${d}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`;
   }
+  let lblX = -Infinity, lblRow = 0;   // stagger late labels that would overlap the previous one
   nodes.forEach(n=>{
     const {it,e,px,ax,ay,color} = n;
     let tip = `${it.name} · planned start ${fmt12(toMin(it.t))}`;
@@ -997,7 +1004,7 @@ function rowSVG(k, xs, t0, t1){
       s += `<circle cx="${ax}" cy="${ay}" r="12" fill="transparent"/>`;
       s += `<circle cx="${ax}" cy="${ay}" r="6.5" fill="${color}" stroke="var(--surface)" stroke-width="2"/>`;
       if(e.k==='miss') s += `<path d="M${ax-2.6} ${ay-2.6} L${ax+2.6} ${ay+2.6} M${ax+2.6} ${ay-2.6} L${ax-2.6} ${ay+2.6}" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/>`;
-      if(e.k==='late') s += `<text x="${ax}" y="${ay+17}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${fmtLate(e.d)}</text>`;
+      if(e.k==='late'){ lblRow = ax - lblX < 38 ? 1 - lblRow : 0; lblX = ax; } if(e.k==='late') s += `<text x="${ax}" y="${ay+17+lblRow*12}" font-size="11" font-weight="600" text-anchor="middle" fill="var(--late)" stroke="var(--surface)" stroke-width="4" stroke-linejoin="round" paint-order="stroke" font-family="var(--mono)">+${fmtLate(e.d)}</text>`;
     }
     s += '</g>';
   });
@@ -1008,7 +1015,14 @@ function band(score){ return score===null ? 'none' : score>=80 ? 'good' : score>
 
 function render(){
   const keys = visibleKeys(), tk = todayKey();
-  const [t0,t1] = axisRange(keys); const xs = makeX(t0,t1);
+  const [t0,t1] = axisRange(keys);
+  // keep neighbouring milestones at least ~20px apart: find the tightest gap in the plans on screen
+  let gap = Infinity;
+  keys.forEach(k => { const ts = planFor(k).map(it => toMin(it.t)).sort((a,b)=>a-b); for(let i = 1; i < ts.length; i++) if(ts[i] > ts[i-1]) gap = Math.min(gap, ts[i] - ts[i-1]); });
+  const perMin = Math.max((1200 - L - R)/(t1 - t0), isFinite(gap) ? 20/gap : 0);
+  W = Math.min(4800, Math.max(1200, Math.round((t1 - t0)*perMin) + L + R));
+  const xs = makeX(t0,t1);
+  const bi = document.getElementById('boardInner'); bi.style.width = bi.style.minWidth = W + 'px';
   document.getElementById('range').textContent = prettyDate(keys[6]) + ' – ' + prettyDate(keys[0]);
   document.getElementById('next').disabled = viewEnd >= tk;
   document.getElementById('gotoday').disabled = viewEnd === tk;
@@ -1221,6 +1235,25 @@ document.getElementById('delTpl').onclick = ev=>{
   saveDoc('templates'); editId = state.defaultTpl; draft = null; renderPlan(); render();
 };
 document.getElementById('discardPlan').onclick = ()=>{ draft = null; renderPlan(); };
+function parseList(text){
+  const out = [], bad = [];
+  text.split(/\r?\n/).forEach(line => {
+    const l = line.trim(); if(!l) return;
+    const m = l.match(/^(\d{1,2})[:.](\d{2})\s*([ap]\.?m\.?)?\s*[-–—:·]?\s*(.+)$/i);
+    if(!m){ bad.push(l); return; }
+    let h = +m[1]; const mi = +m[2], ap = (m[3]||'').toLowerCase();
+    if(ap.startsWith('p') && h < 12) h += 12; if(ap.startsWith('a') && h === 12) h = 0;
+    if(h > 23 || mi > 59){ bad.push(l); return; }
+    out.push({id: newId('m'), t: toHHMM(h*60 + mi), name: m[4].trim()});
+  });
+  return {items: out.sort((a,b) => toMin(a.t) - toMin(b.t)), bad};
+}
+document.getElementById('pasteApply').onclick = () => {
+  const {items: list, bad} = parseList(document.getElementById('pasteText').value), msg = document.getElementById('pasteMsg');
+  if(!list.length){ msg.textContent = 'No lines with a time and a name were found.'; return; }
+  const n = draft.name; draft.items = list; renderPlan(); draft.name = n; document.getElementById('tplName').value = n; markDirty();
+  msg.textContent = `${list.length} milestones loaded.${bad.length ? ` Skipped ${bad.length} line${bad.length===1?'':'s'} without a time: “${bad[0]}”${bad.length>1?'…':''}` : ''} Press Save template to keep them.`;
+};
 document.getElementById('savePlan').onclick = ()=>{
   const t = tplById(editId); if(!t) return;
   t.name = draft.name.trim() || 'Untitled';
@@ -2151,7 +2184,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.06.6';
+const APP_VERSION = '2026.12.07.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
