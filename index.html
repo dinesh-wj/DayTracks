@@ -360,6 +360,8 @@ textarea{width:100%;min-width:0}
 .toast[hidden]{display:none}
 .toast .calicon{font-size:22px}
 @media (prefers-reduced-motion:no-preference){ .toast:not([hidden]){animation:popin .35s ease-out} }
+.icsmsg{flex-basis:100%;color:var(--late)}
+.icsmsg[hidden]{display:none}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -461,6 +463,7 @@ footer{font-size:13px;color:var(--muted)}
         <button id="zOut" aria-label="Zoom out">−</button><span class="zlabel" id="zLabel" aria-live="polite"></span><button id="zIn" aria-label="Zoom in">+</button>
         <button id="zFit" title="See the whole day at once">Fit day</button><button id="zAuto">Reset</button>
         <button id="icsBtn" title="Adds today’s remaining milestones to your calendar, each with an alert 1 minute before">Add today to Calendar</button>
+        <span class="note icsmsg" id="icsMsg" hidden></span>
         <span class="note zhint">Drag to move · Ctrl + scroll, or scroll over the hours, to zoom</span>
       </span>
       <span class="nav" id="scrollNav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
@@ -2328,7 +2331,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.7';
+const APP_VERSION = '2026.12.07.8';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2389,13 +2392,37 @@ function buildICS(k){
   if(!ev.length) return null;
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Day Tracks//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH', ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n';
 }
-document.getElementById('icsBtn').onclick = ev => {
+// iPhone only offers "Add All" to Calendar for an .ics opened from a real web address, so there the file is
+// uploaded to your own Supabase storage (bucket 'calendar', your folder only) and opened through a short-lived link.
+const icsMsg = m => { const el = document.getElementById('icsMsg'); el.innerHTML = m; el.hidden = !m; };
+document.getElementById('icsBtn').onclick = async ev => {
   const k = todayKey(), ics = buildICS(k), b = ev.currentTarget;
   if(!ics){ b.textContent = 'Nothing left today'; setTimeout(() => b.textContent = 'Add today to Calendar', 2500); return; }
-  const a = document.createElement('a');
-  if(isIOS){ a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); a.target = '_blank'; }   // iPhone opens it in Calendar
-  else { a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `day-tracks-${k}.ics`; setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-  document.body.appendChild(a); a.click(); a.remove();
+  icsMsg('');
+  if(!isIOS){
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], {type: 'text/calendar'})); a.download = `day-tracks-${k}.ics`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return;
+  }
+  if(sb && session){
+    b.disabled = true; b.textContent = 'Preparing…';
+    try{
+      const path = `${session.user.id}/day-tracks.ics`;
+      const up = await sb.storage.from('calendar').upload(path, new Blob([ics], {type: 'text/calendar'}), {upsert: true, contentType: 'text/calendar', cacheControl: '0'});
+      if(up.error) throw up.error;
+      const sg = await sb.storage.from('calendar').createSignedUrl(path, 120);
+      if(sg.error) throw sg.error;
+      location.href = sg.data.signedUrl;
+      return;
+    }catch(e){
+      icsMsg(`Couldn’t prepare the calendar file in your Supabase project (${esc(e.message || 'storage error')}). It needs a one-time setup in Supabase (the “calendar” storage bucket). Trying your phone’s share sheet instead…`);
+    }finally{ b.disabled = false; b.textContent = 'Add today to Calendar'; }
+  }
+  // fallback: share the file (choose Calendar or Save to Files, then open it)
+  try{
+    const f = new File([ics], `day-tracks-${k}.ics`, {type: 'text/calendar'});
+    if(navigator.canShare && navigator.canShare({files: [f]})){ await navigator.share({files: [f], title: 'Day Tracks · today'}); return; }
+  }catch(e){ if(e && e.name === 'AbortError') return; }
+  icsMsg((document.getElementById('icsMsg').innerHTML ? document.getElementById('icsMsg').innerHTML + '<br>' : '') + 'This iPhone couldn’t open the calendar file here. Sign in to sync (top of the page) so Day Tracks can use your Supabase storage.');
 };
 
 // Every alert shows three ways: desktop notification, an on-page banner with a chime, and the tab title.
