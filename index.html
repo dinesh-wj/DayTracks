@@ -356,6 +356,10 @@ textarea{width:100%;min-width:0}
 .alerthelp[hidden]{display:none}
 .alerthelp ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .alerthelp .mini{align-self:flex-start}
+.toast{position:fixed;right:16px;bottom:16px;z-index:20;max-width:380px;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--surface);border:2px solid var(--accent);box-shadow:0 12px 32px rgba(0,0,0,.3);font-size:14px}
+.toast[hidden]{display:none}
+.toast .calicon{font-size:22px}
+@media (prefers-reduced-motion:no-preference){ .toast:not([hidden]){animation:popin .35s ease-out} }
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -374,6 +378,7 @@ footer{font-size:13px;color:var(--muted)}
       <button id="next" class="tlnav" aria-label="Show the next 7 days">Later ›</button>
       <button id="gotoday" class="tlnav">Today</button>
       <button id="alertBtn" aria-pressed="false" title="A desktop notification 1 minute before each milestone">Alerts off</button>
+      <button id="alertTest" class="mini" hidden title="Send a test alert now">Test</button>
       <button id="themeBtn" aria-pressed="false" title="Switch between light and dark">Dark mode</button>
     </div>
   </div>
@@ -664,6 +669,7 @@ footer{font-size:13px;color:var(--muted)}
   </footer>
 </div>
 
+<div class="toast" id="toast" role="alert" hidden></div>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="popTitle"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
@@ -1431,8 +1437,9 @@ function notifyUser(title, body, tag){
   try{
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = {body, tag: tag || 'daytracks-flow', icon: 'icon-192.png', badge: 'icon-192.png'};
-    if(swReg && swReg.showNotification){ swReg.showNotification(title, opts); return; }   // required on iPhone/Android
-    const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); };
+    const direct = () => { try{ const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} };
+    // through the service worker when it's running (required on iPhone/Android), otherwise directly
+    if(swReg && swReg.active && swReg.showNotification) swReg.showNotification(title, opts).catch(direct); else direct();
   }catch(e){}
 }
 function askNotify(){ try{ if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }
@@ -2321,7 +2328,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.6';
+const APP_VERSION = '2026.12.07.7';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2330,19 +2337,19 @@ document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 const ALERT_KEY = 'daytracks.alerts', ALERTED_KEY = 'daytracks.alerted';
 const alertsOn = () => { try{ return localStorage.getItem(ALERT_KEY) === 'on'; }catch(e){ return false; } };
 const canNotify = () => 'Notification' in window;
-function syncAlertBtn(){
+let syncAlertBtn = function(){
   const b = document.getElementById('alertBtn'), denied = canNotify() && Notification.permission === 'denied';
   const on = alertsOn() && canNotify() && Notification.permission === 'granted';
   b.textContent = !canNotify() ? (isIOS ? 'Alerts: how to' : 'Alerts unavailable') : denied ? 'Alerts blocked' : on ? 'Alerts on' : 'Alerts off';
   b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on);
   b.title = !canNotify() ? 'This browser can’t show notifications' : denied ? 'Notifications are blocked for this site. Allow them in your browser’s site settings, then click here.' : 'A desktop notification 1 minute before each milestone';
-}
+};
 document.getElementById('alertBtn').onclick = async () => {
   if(!canNotify()){ const h = document.getElementById('alertHelp'); h.hidden = !h.hidden; return; }
   if(alertsOn() && Notification.permission === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'off'); }catch(e){} syncAlertBtn(); return; }
   let perm = Notification.permission;
   if(perm === 'default'){ try{ perm = await Notification.requestPermission(); }catch(e){} }
-  if(perm === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'on'); }catch(e){} notifyUser('Milestone alerts are on', 'You’ll get a heads-up 1 minute before each milestone while Day Tracks is open.', 'daytracks-next'); }
+  if(perm === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'on'); }catch(e){} fireAlert('Milestone alerts are on', 'You’ll get a heads-up 1 minute before each milestone while Day Tracks is open.'); }
   syncAlertBtn();
 };
 function checkMilestoneAlerts(){
@@ -2353,9 +2360,11 @@ function checkMilestoneAlerts(){
   const plan = [...planFor(tk)].sort((a,b) => toMin(a.t) - toMin(b.t));
   plan.forEach((it, i) => {
     const left = toMin(it.t)*60 - nowS;
-    if(left <= 0 || left > 60 || log[it.id] || sent.ids.includes(it.id)) return;
+    // a background tab may only be checked once a minute, so accept anything from 75s before to 30s after the start
+    if(left <= -30 || left > 75 || log[it.id] || sent.ids.includes(it.id)) return;
     const next = plan[i+1], len = next ? toMin(next.t) - toMin(it.t) : null;
-    notifyUser(`${it.name} in 1 minute`, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtDur(len*60)} until ${next.name}` : ''}`, 'daytracks-next');
+    const title = left > 20 ? `${it.name} in 1 minute` : `${it.name} starts now`;
+    fireAlert(title, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtDur(len*60)} until ${next.name}` : ''}`);
     sent.ids.push(it.id);
   });
   try{ localStorage.setItem(ALERTED_KEY, JSON.stringify(sent)); }catch(e){}
@@ -2389,8 +2398,34 @@ document.getElementById('icsBtn').onclick = ev => {
   document.body.appendChild(a); a.click(); a.remove();
 };
 
+// Every alert shows three ways: desktop notification, an on-page banner with a chime, and the tab title.
+let audioCtx = null;
+function chime(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    [0, 0.18].forEach((t, i) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = i ? 880 : 660;
+      g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.35);
+      o.connect(g).connect(audioCtx.destination); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.4); });
+  }catch(e){}
+}
+let titleTimer = null; const baseTitle = document.title;
+function fireAlert(title, body){
+  notifyUser(title, body, 'daytracks-next');
+  chime();
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span class="calicon" aria-hidden="true">⏰</span><span><strong>${esc(title)}</strong><br><span class="note">${esc(body)}</span></span><button class="mini" data-tclose="1">OK</button>`;
+  t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 60000);
+  clearInterval(titleTimer); let on = false, n = 0;
+  titleTimer = setInterval(() => { document.title = (on = !on) ? '⏰ ' + title : baseTitle; if(++n > 40 || !document.hidden && n > 6){ clearInterval(titleTimer); document.title = baseTitle; } }, 1000);
+}
+document.getElementById('toast').addEventListener('click', ev => { if(ev.target.closest('[data-tclose]')) document.getElementById('toast').hidden = true; });
+document.getElementById('alertTest').onclick = () => fireAlert('Test alert', 'If you can see this as a desktop notification, milestone alerts will reach you.');
+const _sync = syncAlertBtn;
+syncAlertBtn = function(){ _sync(); document.getElementById('alertTest').hidden = !(alertsOn() && canNotify() && Notification.permission === 'granted'); };
 syncAlertBtn();
 setInterval(checkMilestoneAlerts, 10000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) checkMilestoneAlerts(); });
 document.addEventListener('visibilitychange', syncAlertBtn);
 
 /* ---------- views ---------- */
