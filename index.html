@@ -325,6 +325,15 @@ textarea{width:100%;min-width:0}
 #view-journal > section[hidden]{display:none}
 @media (max-width:640px){ .subtabs a{font-size:13px;padding:6px 12px} }
 .hmonth.flat{position:static;border:0;padding:6px 0 0}
+.boardwrap{display:flex;flex-direction:column;gap:6px}
+.boardbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.boardbar[hidden],.hscroll[hidden]{display:none}
+.hscroll{overflow-x:scroll;overflow-y:hidden;height:16px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.hscroll > div{height:1px}
+.hscroll::-webkit-scrollbar,.board::-webkit-scrollbar{height:12px}
+.hscroll::-webkit-scrollbar-thumb,.board::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:8px}
+.hscroll::-webkit-scrollbar-track,.board::-webkit-scrollbar-track{background:transparent}
+.hscroll,.board{scrollbar-color:color-mix(in srgb,var(--accent) 55%,var(--line)) transparent}
 footer{font-size:13px;color:var(--muted)}
 @media (max-width:520px){ body{padding:20px 14px 48px} h1{font-size:25px} }
 @media (prefers-reduced-motion:no-preference){ .apath{transition:d .3s} }
@@ -409,7 +418,14 @@ footer{font-size:13px;color:var(--muted)}
 
   <div class="banner" id="banner" hidden></div>
 
-  <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
+  <div class="boardwrap">
+    <div class="boardbar" id="boardBar" hidden>
+      <span class="note">This plan is wider than the screen. Scroll sideways, or jump:</span>
+      <span class="nav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
+    </div>
+    <div class="hscroll" id="hscroll" aria-hidden="true"><div id="hscrollInner"></div></div>
+    <div class="board" id="board"><div class="board-inner" id="boardInner"></div></div>
+  </div>
 
   <section class="planbox" aria-labelledby="trendTitle">
     <div class="planhead">
@@ -1023,6 +1039,8 @@ function render(){
   W = Math.min(4800, Math.max(1200, Math.round((t1 - t0)*perMin) + L + R));
   const xs = makeX(t0,t1);
   const bi = document.getElementById('boardInner'); bi.style.width = bi.style.minWidth = W + 'px';
+  document.getElementById('hscrollInner').style.width = W + 'px';
+  lastNowX = keys.includes(tk) && nowMin() >= t0 && nowMin() <= t1 ? xs(nowMin()) : null;
   document.getElementById('range').textContent = prettyDate(keys[6]) + ' – ' + prettyDate(keys[0]);
   document.getElementById('next').disabled = viewEnd >= tk;
   document.getElementById('gotoday').disabled = viewEnd === tk;
@@ -1056,7 +1074,19 @@ function render(){
   if(showingEx) b.textContent = 'The six days below today are examples so you can see how a week reads. They disappear as soon as you log your first milestone.';
 
   renderStats(keys);
+  syncBoardBar();
 }
+let lastNowX = null, autoScrolled = false;
+const boardEl = () => document.getElementById('board');
+function syncBoardBar(){
+  const b = boardEl(), wide = W > b.clientWidth + 4;
+  document.getElementById('boardBar').hidden = !wide;
+  document.getElementById('hscroll').hidden = !wide;
+  document.getElementById('bNow').disabled = lastNowX === null;
+  if(wide && !autoScrolled && lastNowX !== null && b.clientWidth){ autoScrolled = true; scrollBoardTo(lastNowX - b.clientWidth*0.35); }
+  document.getElementById('hscroll').scrollLeft = b.scrollLeft;
+}
+function scrollBoardTo(x){ boardEl().scrollLeft = Math.max(0, x); }   // instant: a smooth scroll fights the mirrored strip
 
 function renderStats(keys){
   const tk = todayKey();
@@ -1165,6 +1195,16 @@ board.addEventListener('click', ev=>{
   const g = ev.target.closest('.hit'); if(g) hitActivate(g);
 });
 board.addEventListener('keydown', ev=>{ const sb2 = ev.target.closest('.sblk'); if(sb2 && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openSleepPop(sb2.dataset.k, sb2); return; } const fb = ev.target.closest('.fblk'); if(fb && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; } const g = ev.target.closest('.hit'); if(g && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); hitActivate(g); } });
+
+/* ---------- timeline sideways scrolling ---------- */
+// The strip above the timeline mirrors its scroll position, so a scrollbar is always in view.
+const mirror = (from, to) => from.addEventListener('scroll', () => { if(Math.abs(to.scrollLeft - from.scrollLeft) > 1) to.scrollLeft = from.scrollLeft; });
+mirror(document.getElementById('hscroll'), document.getElementById('board'));
+mirror(document.getElementById('board'), document.getElementById('hscroll'));
+document.getElementById('bLeft').onclick = () => scrollBoardTo(boardEl().scrollLeft - boardEl().clientWidth*0.7);
+document.getElementById('bRight').onclick = () => scrollBoardTo(boardEl().scrollLeft + boardEl().clientWidth*0.7);
+document.getElementById('bNow').onclick = () => { if(lastNowX !== null) scrollBoardTo(lastNowX - boardEl().clientWidth*0.35); };
+window.addEventListener('resize', () => syncBoardBar());
 
 /* ---------- nav ---------- */
 document.getElementById('prev').onclick = ()=>{ viewEnd = addDays(viewEnd,-7); closePop(); render(); };
@@ -2184,7 +2224,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.1';
+const APP_VERSION = '2026.12.07.2';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
