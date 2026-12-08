@@ -1008,7 +1008,11 @@ function rowSVG(k, xs, t0, t1){
     // countdown to the next milestone whose planned start is still ahead
     const next = [...plan].filter(it => toMin(it.t) > nm).sort((a,b)=>toMin(a.t)-toMin(b.t))[0];
     const left = next ? toMin(next.t) - nm : 0;
-    const label = next ? `now · ${left >= 60 ? Math.floor(left/60)+'h '+String(left%60).padStart(2,'0')+'m' : left+'m'} to ${next.name}` : 'now';
+    const hm = m => m >= 60 ? Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m' : m+'m';
+    // time left in the day: until today's Sleep milestone (a bedtime after midnight still counts as today)
+    const bedIt = plan.find(it => BED_RX.test(it.name)), bedM = bedIt ? (toMin(bedIt.t) < 720 ? toMin(bedIt.t) + 1440 : toMin(bedIt.t)) : null;
+    const toBed = bedM !== null && bedM > nm && (!next || next.id !== bedIt.id) ? ` · ${hm(bedM - nm)} to ${bedIt.name}` : '';
+    const label = next ? `now · ${hm(left)} to ${next.name}${toBed}` : 'now';
     const flip = x + label.length*6 + 10 > W - R;     // near the right edge, put the label on the left of the line
     s += `<line x1="${x}" y1="6" x2="${x}" y2="${ROW_H-4}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     s += `<text x="${flip ? x-5 : x+5}" y="14" font-size="11" fill="var(--accent)" font-weight="600" text-anchor="${flip?'end':'start'}" stroke="var(--surface)" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><title>${next ? `${next.name} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today'}</title>${esc(label)}</text>`; } }
@@ -2332,7 +2336,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.07.9';
+const APP_VERSION = '2026.12.08.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
