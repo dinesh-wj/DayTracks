@@ -1959,7 +1959,10 @@ function flowBandSVG(k, xs, t0, t1){
     const c = flowRGB(f.dur), rx = bx + 1.5, rw = Math.max(3, bw - 3);
     s += `<rect x="${rx}" y="${FLOW_Y}" width="${rw}" height="${FLOW_H}" rx="5" fill="${rgb(c)}" fill-opacity="${f.live?.75:1}" stroke="${rgb(shade(c,.6))}" stroke-width="1.6" ${f.live?'stroke-dasharray="4 3"':''} style="filter:drop-shadow(0 1px 3px rgba(${c.join(',')},.35))"/>`;
     s += `<rect x="${rx+1.5}" y="${FLOW_Y+1.5}" width="${Math.max(0, rw-3)}" height="${FLOW_H/2-1}" rx="3.5" fill="#fff" fill-opacity=".14" pointer-events="none"/>`;
-    if(rw > 64) s += `<text x="${rx+6}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" fill="${lum(c) > .6 ? '#0B1020' : '#FFFFFF'}" pointer-events="none">${esc(fmtDur(f.dur))}</text>`;
+    // time spent: "48 min" when it fits, just the minutes ("9") on a small block, nothing on a sliver
+    const tcol = lum(c) > .6 ? '#0B1020' : '#FFFFFF', mins = String(Math.max(1, Math.round(f.dur/60)));
+    if(rw > 64) s += `<text x="${rx+6}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" fill="${tcol}" pointer-events="none">${esc(fmtDur(f.dur))}</text>`;
+    else if(rw >= mins.length*7 + 6) s += `<text x="${rx+rw/2}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" text-anchor="middle" fill="${tcol}" pointer-events="none">${mins}</text>`;
     s += '</g>';
     if(f.live){
       const motto = flowMotto(), ex = rx + rw, w = motto.length*6.8;
@@ -2796,7 +2799,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.13.10';
+const APP_VERSION = '2026.12.13.11';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
