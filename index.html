@@ -519,8 +519,11 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 #pop .durchips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 #pop #actName{width:100%}
 .ablk{cursor:pointer}.ablk:hover rect:first-child,.ablk:focus rect:first-child{fill-opacity:.38}
-.row svg{cursor:copy}.row svg .hit,.row svg .fblk,.row svg .sblk,.row svg .ablk{cursor:pointer}.row.ex svg{cursor:default}
-.board.dragging .row svg{cursor:grabbing}
+.row svg .addhit{cursor:copy}
+#addGhost{position:fixed;z-index:9;pointer-events:none;display:none;align-items:center;gap:6px;transform:translate(-11px,-50%)}
+#addGhost.on{display:flex}
+#addGhost .gdot{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font:700 16px/22px var(--sans,system-ui);text-align:center;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+#addGhost .glbl{font-size:12px;font-weight:600;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:3px 8px;transform:translateY(-22px);white-space:nowrap;box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -651,7 +654,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--miss)"/></svg>Missed (didn’t start)</span>
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="var(--surface)" stroke="var(--plan)" stroke-width="2"/></svg>Not logged yet</span>
     <span><svg width="64" height="12" aria-hidden="true"><defs><linearGradient id="flowLegend"><stop offset="0" stop-color="rgb(142,151,168)"/><stop offset=".25" stop-color="rgb(96,165,214)"/><stop offset=".5" stop-color="rgb(38,184,166)"/><stop offset=".75" stop-color="rgb(46,148,232)"/><stop offset="1" stop-color="rgb(124,77,255)"/></linearGradient></defs><rect x="0" y="1" width="64" height="10" rx="3" fill="url(#flowLegend)"/></svg>Flow block: short → 2 hr+</span>
-    <span><svg width="34" height="14" aria-hidden="true"><rect x="1" y="1" width="32" height="12" rx="4" fill="#E86A92" fill-opacity=".22" stroke="#E86A92" stroke-width="1.5"/><rect x="1" y="1" width="3" height="12" rx="1.5" fill="#E86A92"/></svg>Your activities: click an empty spot on the timeline to add one</span>
+    <span><svg width="34" height="14" aria-hidden="true"><rect x="1" y="1" width="32" height="12" rx="4" fill="#E86A92" fill-opacity=".22" stroke="#E86A92" stroke-width="1.5"/><rect x="1" y="1" width="3" height="12" rx="1.5" fill="#E86A92"/></svg>Your activities: hover the plan line and click to add one</span>
   </div>
 
   <div class="banner" id="banner" hidden></div>
@@ -1201,6 +1204,7 @@ function rowSVG(k, xs, t0, t1){
   s += `<text x="${x0-22}" y="${MISS_Y+3}" font-size="9" fill="var(--miss)" opacity=".75">miss</text>`;
   const ps = plan.map(it=>toMin(it.t));
   if(ps.length) s += `<line x1="${xs(Math.min(...ps))}" y1="${PLAN_Y}" x2="${xs(Math.max(...ps))}" y2="${PLAN_Y}" stroke="var(--plan)" stroke-width="4" stroke-linecap="round"/>`;
+  if(!data.example) s += `<rect class="addhit" data-k="${k}" x="${x0}" y="${PLAN_Y-11}" width="${x1-x0}" height="22" fill="transparent"/>`;
   if(isToday){ const nm = nowMin(); if(nm>=t0 && nm<=t1){ const x=xs(nm);
     // countdown to the next milestone whose planned start is still ahead
     const next = [...plan].filter(it => toMin(it.t) > nm).sort((a,b)=>toMin(a.t)-toMin(b.t))[0];
@@ -1434,7 +1438,7 @@ pop.addEventListener('keydown', ev=>{
   if(ev.key==='Enter' && ev.target.id==='popTime'){ ev.preventDefault(); const b = pop.querySelector('[data-a="at"]'); if(b) b.click(); }
 });
 document.addEventListener('keydown', ev=>{ if(ev.key==='Escape') closePop(); });
-document.addEventListener('mousedown', ev=>{ if(popCtx && !pop.contains(ev.target) && !ev.target.closest('.hit') && !ev.target.closest('.fblk') && !ev.target.closest('.sblk') && !ev.target.closest('.ablk') && !ev.target.closest('.row svg')) closePop(); });
+document.addEventListener('mousedown', ev=>{ if(popCtx && !pop.contains(ev.target) && !ev.target.closest('.hit') && !ev.target.closest('.fblk') && !ev.target.closest('.sblk') && !ev.target.closest('.ablk') && !ev.target.closest('.addhit')) closePop(); });
 
 const board = document.getElementById('board');
 function setDayTpl(k, tid){
@@ -1457,8 +1461,8 @@ board.addEventListener('click', ev=>{
   const ab = ev.target.closest('.ablk'); if(ab){ openActPop(ab.dataset.k, ab.dataset.a, null, ab); return; }
   const g = ev.target.closest('.hit'); if(g){ hitActivate(g); return; }
   // a click on an empty part of a day's timeline adds an activity starting there
-  const svg = ev.target.closest('.row svg'); const row = svg && svg.closest('.row');
-  if(svg && row && !row.classList.contains('ex') && svg.dataset.k){ const r = svg.getBoundingClientRect(); openActPop(svg.dataset.k, null, xToMin(ev.clientX - r.left), {x: ev.clientX, y: ev.clientY}); }
+  const ah = ev.target.closest('.addhit');
+  if(ah){ const r = ah.ownerSVGElement.getBoundingClientRect(); hideGhost(); openActPop(ah.dataset.k, null, xToMin(ev.clientX - r.left), {x: ev.clientX, y: ah.getBoundingClientRect().top + 11}); }
 });
 board.addEventListener('keydown', ev=>{ const ab = ev.target.closest('.ablk'); if(ab && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openActPop(ab.dataset.k, ab.dataset.a, null, ab); return; } const sb2 = ev.target.closest('.sblk'); if(sb2 && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openSleepPop(sb2.dataset.k, sb2); return; } const fb = ev.target.closest('.fblk'); if(fb && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; } const g = ev.target.closest('.hit'); if(g && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); hitActivate(g); } });
 
@@ -1939,7 +1943,7 @@ const fmtMins = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; 
 function actBandSVG(k, xs, t0, t1, example){
   const x0 = xs(t0); let s = `<text x="${x0-22}" y="${ACT_Y+ACT_H/2+3}" font-size="9" fill="var(--muted)" opacity=".9">do</text>`;
   const acts = actsFor(k);
-  if(!acts.length && !example && k === todayKey()) s += `<text x="${x0+6}" y="${ACT_Y+ACT_H/2+4}" font-size="11" fill="var(--muted)" opacity=".7" pointer-events="none">Click anywhere on the timeline to add an activity, like Shopping for 2 hours</text>`;
+  if(!acts.length && !example && k === todayKey()) s += `<text x="${x0+6}" y="${ACT_Y+ACT_H/2+4}" font-size="11" fill="var(--muted)" opacity=".7" pointer-events="none">Hover the plan line above and click to add an activity, like Shopping for 2 hours</text>`;
   [...acts].sort((a,b)=>a.s-b.s).forEach(a => {
     const bx = xs(a.s) + 1.5, bw = Math.max(4, xs(a.s + a.dur) - xs(a.s) - 3), c = actColor(a.name);
     const tip = `${a.name} · ${fmt12(a.s)} – ${fmt12(a.s + a.dur)} · ${fmtMins(a.dur)}${a.note ? ' · ' + a.note : ''}`;
@@ -1953,6 +1957,18 @@ function actBandSVG(k, xs, t0, t1, example){
   });
   return s;
 }
+const ghost = document.createElement('div'); ghost.id = 'addGhost'; ghost.innerHTML = '<span class="gdot">+</span><span class="glbl"></span>'; document.body.appendChild(ghost);
+function hideGhost(){ ghost.classList.remove('on'); }
+document.getElementById('board').addEventListener('pointermove', ev => {
+  const ah = ev.pointerType === 'mouse' && !popCtx && !document.getElementById('board').classList.contains('dragging') ? ev.target.closest('.addhit') : null;
+  if(!ah){ hideGhost(); return; }
+  const r = ah.getBoundingClientRect(), sv = ah.ownerSVGElement.getBoundingClientRect();
+  const m = Math.max(0, Math.round(xToMin(ev.clientX - sv.left)/15)*15);
+  ghost.querySelector('.glbl').textContent = 'Add activity at ' + fmt12(m);
+  ghost.style.left = ev.clientX + 'px'; ghost.style.top = (r.top + r.height/2) + 'px'; ghost.classList.add('on');
+});
+document.getElementById('board').addEventListener('pointerleave', hideGhost);
+document.getElementById('board').addEventListener('scroll', hideGhost);
 function actNames(){
   const c = {}; Object.values(state.days).forEach(d => (d.acts||[]).forEach(a => { c[a.name] = (c[a.name]||0) + 1; }));
   return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0, 30);
@@ -2738,7 +2754,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.13.6';
+const APP_VERSION = '2026.12.13.7';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
