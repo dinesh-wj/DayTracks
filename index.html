@@ -509,6 +509,18 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .hc{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
 .hc.off{background:color-mix(in srgb,var(--line) 50%,transparent)}
 @media (max-width:640px){ .sub{display:none} h1{font-size:26px} .logo{width:36px;height:36px} .planbox,.lifebox{padding:16px} .tabs a{padding:9px 6px;font-size:13px} }
+#pop .actrow{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+#pop .actrow input[type=time]{width:100%}
+#pop .durin{display:flex;align-items:center;gap:4px}
+#pop .durin input{width:56px;min-width:0}
+#pop .durin span{font-size:13px;color:var(--muted)}
+#pop .durchips{display:flex;flex-wrap:wrap;gap:5px}
+#pop .durchips button{padding:4px 9px;font-size:12px;border-radius:999px}
+#pop .durchips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#pop #actName{width:100%}
+.ablk{cursor:pointer}.ablk:hover rect:first-child,.ablk:focus rect:first-child{fill-opacity:.38}
+.row svg{cursor:copy}.row svg .hit,.row svg .fblk,.row svg .sblk,.row svg .ablk{cursor:pointer}.row.ex svg{cursor:default}
+.board.dragging .row svg{cursor:grabbing}
 </style>
 </head>
 <body>
@@ -639,6 +651,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--miss)"/></svg>Missed (didn’t start)</span>
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="var(--surface)" stroke="var(--plan)" stroke-width="2"/></svg>Not logged yet</span>
     <span><svg width="64" height="12" aria-hidden="true"><defs><linearGradient id="flowLegend"><stop offset="0" stop-color="rgb(142,151,168)"/><stop offset=".25" stop-color="rgb(96,165,214)"/><stop offset=".5" stop-color="rgb(38,184,166)"/><stop offset=".75" stop-color="rgb(46,148,232)"/><stop offset="1" stop-color="rgb(124,77,255)"/></linearGradient></defs><rect x="0" y="1" width="64" height="10" rx="3" fill="url(#flowLegend)"/></svg>Flow block: short → 2 hr+</span>
+    <span><svg width="34" height="14" aria-hidden="true"><rect x="1" y="1" width="32" height="12" rx="4" fill="#E86A92" fill-opacity=".22" stroke="#E86A92" stroke-width="1.5"/><rect x="1" y="1" width="3" height="12" rx="1.5" fill="#E86A92"/></svg>Your activities: click an empty spot on the timeline to add one</span>
   </div>
 
   <div class="banner" id="banner" hidden></div>
@@ -863,7 +876,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 (function(){
 const GRACE = 0;            // any minute after the planned time counts as late
 let W = 1200; const L = 28, R = 28;   // W grows for plans with milestones only minutes apart
-const ROW_H = 132, PLAN_Y = 26, MISS_Y = 88;   // missed lane sits low enough to leave room for late labels
+const ROW_H = 154, PLAN_Y = 26, MISS_Y = 88;   // missed lane sits low enough to leave room for late labels
 const LS_KEY = 'daytracks.v1';
 
 const DEFAULT_PLAN = [
@@ -1150,6 +1163,7 @@ function axisRange(keys){
     const d = dayData(k), lg = d.log || {}; planFor(k).forEach(it=>{ const e = lg[it.id]; if(e && e.t){ const m = absMin(it, e.t); lo=Math.min(lo,m); hi=Math.max(hi,m);} });
     flowsFor(k).concat(liveSegs().filter(sg=>sg.k===k)).forEach(f=>{ lo=Math.min(lo,f.s/60); hi=Math.max(hi,(f.s+f.dur)/60); });
     eventsFor(k).forEach(e=>{ lo=Math.min(lo,e.t/60); hi=Math.max(hi,e.t/60); });
+    actsFor(k).forEach(a=>{ lo=Math.min(lo,a.s); hi=Math.max(hi,a.s+a.dur); });
     const sl = sleepFor(k); if(sl) lo = Math.min(lo, toMin(sl.wake) - 120);   // room for the 'Slept 7h 05m' label
     const nx = sleepFor(addDays(k,1));
     if(nx && toMin(nx.bed) > toMin(nx.wake)) hi = Math.max(hi, Math.min(toMin(nx.bed) + 20, 23*60));
@@ -1181,7 +1195,7 @@ function rulerSVG(xs, t0, t1){
 function rowSVG(k, xs, t0, t1){
   const plan = planFor(k), data = dayData(k), log = data.log || {}, isToday = k === todayKey();
   const x0 = xs(t0), x1 = xs(t1);
-  let s = `<svg width="${W}" height="${ROW_H}" viewBox="0 0 ${W} ${ROW_H}" role="group" aria-label="Milestones for ${esc(prettyDate(k))}">`;
+  let s = `<svg width="${W}" height="${ROW_H}" viewBox="0 0 ${W} ${ROW_H}" role="group" data-k="${k}" aria-label="Milestones for ${esc(prettyDate(k))}">`;
   for(let h=t0; h<=t1; h+=60){ const x=xs(h); s += `<line x1="${x}" y1="8" x2="${x}" y2="${ROW_H-6}" stroke="var(--line)" stroke-width="1" opacity=".6"/>`; }
   s += `<line x1="${x0}" y1="${MISS_Y}" x2="${x1}" y2="${MISS_Y}" stroke="var(--miss)" stroke-opacity=".28" stroke-dasharray="3 5"/>`;
   s += `<text x="${x0-22}" y="${MISS_Y+3}" font-size="9" fill="var(--miss)" opacity=".75">miss</text>`;
@@ -1203,6 +1217,7 @@ function rowSVG(k, xs, t0, t1){
 
   s += sleepBandSVG(k, xs, t0, t1);
   s += flowBandSVG(k, xs, t0, t1);
+  s += actBandSVG(k, xs, t0, t1, data.example);
 
   // The path follows the plan order and never moves backwards in time.
   // Missed milestones sit after whatever you logged before them, and before the next one you
@@ -1403,7 +1418,7 @@ function setEntry(k, id, entry){
   render(); renderSleepStats(); renderInsights();
 }
 pop.addEventListener('click', ev=>{
-  const b = ev.target.closest('button'); if(!b || !popCtx || popCtx.flow || popCtx.sleep || !b.dataset.a) return;
+  const b = ev.target.closest('button'); if(!b || !popCtx || popCtx.flow || popCtx.sleep || popCtx.act !== undefined || !b.dataset.a) return;
   const {k,id} = popCtx; const it = planFor(k).find(x=>x.id===id);
   const a = b.dataset.a;
   if(a==='ontime') setEntry(k,id,{s:'done', t:it.t});
@@ -1419,7 +1434,7 @@ pop.addEventListener('keydown', ev=>{
   if(ev.key==='Enter' && ev.target.id==='popTime'){ ev.preventDefault(); const b = pop.querySelector('[data-a="at"]'); if(b) b.click(); }
 });
 document.addEventListener('keydown', ev=>{ if(ev.key==='Escape') closePop(); });
-document.addEventListener('mousedown', ev=>{ if(popCtx && !pop.contains(ev.target) && !ev.target.closest('.hit') && !ev.target.closest('.fblk') && !ev.target.closest('.sblk')) closePop(); });
+document.addEventListener('mousedown', ev=>{ if(popCtx && !pop.contains(ev.target) && !ev.target.closest('.hit') && !ev.target.closest('.fblk') && !ev.target.closest('.sblk') && !ev.target.closest('.ablk') && !ev.target.closest('.row svg')) closePop(); });
 
 const board = document.getElementById('board');
 function setDayTpl(k, tid){
@@ -1439,9 +1454,13 @@ board.addEventListener('click', ev=>{
   const jo = ev.target.closest('[data-jopen]'); if(jo && jo.dataset.jopen){ openJournal(jo.dataset.jopen); return; }
   const sb2 = ev.target.closest('.sblk'); if(sb2){ openSleepPop(sb2.dataset.k, sb2); return; }
   const fb = ev.target.closest('.fblk'); if(fb){ openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; }
-  const g = ev.target.closest('.hit'); if(g) hitActivate(g);
+  const ab = ev.target.closest('.ablk'); if(ab){ openActPop(ab.dataset.k, ab.dataset.a, null, ab); return; }
+  const g = ev.target.closest('.hit'); if(g){ hitActivate(g); return; }
+  // a click on an empty part of a day's timeline adds an activity starting there
+  const svg = ev.target.closest('.row svg'); const row = svg && svg.closest('.row');
+  if(svg && row && !row.classList.contains('ex') && svg.dataset.k){ const r = svg.getBoundingClientRect(); openActPop(svg.dataset.k, null, xToMin(ev.clientX - r.left), {x: ev.clientX, y: ev.clientY}); }
 });
-board.addEventListener('keydown', ev=>{ const sb2 = ev.target.closest('.sblk'); if(sb2 && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openSleepPop(sb2.dataset.k, sb2); return; } const fb = ev.target.closest('.fblk'); if(fb && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; } const g = ev.target.closest('.hit'); if(g && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); hitActivate(g); } });
+board.addEventListener('keydown', ev=>{ const ab = ev.target.closest('.ablk'); if(ab && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openActPop(ab.dataset.k, ab.dataset.a, null, ab); return; } const sb2 = ev.target.closest('.sblk'); if(sb2 && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openSleepPop(sb2.dataset.k, sb2); return; } const fb = ev.target.closest('.fblk'); if(fb && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); openFlowPop(fb.dataset.k, fb.dataset.f, fb); return; } const g = ev.target.closest('.hit'); if(g && (ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); hitActivate(g); } });
 
 /* ---------- timeline sideways scrolling ---------- */
 // The strip above the timeline mirrors its scroll position, so a scrollbar is always in view.
@@ -1878,7 +1897,8 @@ const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const shade = (c, f) => c.map(v => Math.round(v*f));
 const lum = c => (0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]) / 255;
 
-const FLOW_Y = ROW_H - 26, FLOW_H = 14;
+const FLOW_Y = 106, FLOW_H = 14;
+const ACT_Y = 128, ACT_H = 20;   // your own activities (Shopping 2h…) sit in the bottom lane
 function flowBandSVG(k, xs, t0, t1){
   const x0 = xs(t0); let s = '';
   s += `<text x="${x0-22}" y="${FLOW_Y+FLOW_H/2+3}" font-size="9" fill="var(--flow)" opacity=".9">flow</text>`;
@@ -1909,6 +1929,87 @@ function flowBandSVG(k, xs, t0, t1){
   });
   return s;
 }
+
+/* ---------- your own activities (click the timeline: Shopping 2h, Doctor 45m…) ---------- */
+function actsFor(k){ const d = state.days[k]; return (d && d.acts) || []; }
+function xToMin(x){ return curT0 + (x - L)/curPerMin; }
+const ACT_COLORS = ['#E86A92','#3FA7D6','#F29E4C','#59CD90','#9B7BEA','#EE6352','#2EC4B6','#C9A227'];
+function actColor(name){ let h = 0; for(const ch of (name||'').toLowerCase().trim()) h = (h*31 + ch.charCodeAt(0)) >>> 0; return ACT_COLORS[h % ACT_COLORS.length]; }
+const fmtMins = m => { m = Math.round(m); const h = Math.floor(m/60), r = m%60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
+function actBandSVG(k, xs, t0, t1, example){
+  const x0 = xs(t0); let s = `<text x="${x0-22}" y="${ACT_Y+ACT_H/2+3}" font-size="9" fill="var(--muted)" opacity=".9">do</text>`;
+  const acts = actsFor(k);
+  if(!acts.length && !example && k === todayKey()) s += `<text x="${x0+6}" y="${ACT_Y+ACT_H/2+4}" font-size="11" fill="var(--muted)" opacity=".7" pointer-events="none">Click anywhere on the timeline to add an activity, like Shopping for 2 hours</text>`;
+  [...acts].sort((a,b)=>a.s-b.s).forEach(a => {
+    const bx = xs(a.s) + 1.5, bw = Math.max(4, xs(a.s + a.dur) - xs(a.s) - 3), c = actColor(a.name);
+    const tip = `${a.name} · ${fmt12(a.s)} – ${fmt12(a.s + a.dur)} · ${fmtMins(a.dur)}${a.note ? ' · ' + a.note : ''}`;
+    s += `<g class="ablk" data-k="${k}" data-a="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(tip)}"><title>${esc(tip)}</title>`;
+    s += `<rect x="${bx}" y="${ACT_Y}" width="${bw}" height="${ACT_H}" rx="5" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.6"/>`;
+    s += `<rect x="${bx}" y="${ACT_Y}" width="4" height="${ACT_H}" rx="2" fill="${c}"/>`;
+    const label = bw > 90 ? `${a.name} · ${fmtMins(a.dur)}` : a.name;
+    const maxCh = Math.floor((bw - 12)/6.4);
+    if(maxCh >= 2) s += `<text x="${bx+8}" y="${ACT_Y+ACT_H/2+4}" font-size="11" font-weight="600" fill="var(--ink)" pointer-events="none">${esc(label.length > maxCh ? label.slice(0, Math.max(1, maxCh-1)) + '…' : label)}</text>`;
+    s += '</g>';
+  });
+  return s;
+}
+function actNames(){
+  const c = {}; Object.values(state.days).forEach(d => (d.acts||[]).forEach(a => { c[a.name] = (c[a.name]||0) + 1; }));
+  return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(e=>e[0]).slice(0, 30);
+}
+const DUR_PRESETS = [15, 30, 45, 60, 90, 120, 180];
+function openActPop(k, id, atMin, anchor){
+  const a = id ? actsFor(k).find(x=>x.id===id) : null; if(id && !a) return;
+  const start = a ? a.s : Math.max(0, Math.round(atMin/15)*15);
+  const dur = a ? a.dur : 60;
+  const hhmm = toHHMM(((start % 1440) + 1440) % 1440);
+  pop.innerHTML = `<h3 id="popTitle">${a ? 'Edit activity' : 'Add activity'}</h3>
+    <div class="meta">${esc(prettyDate(k))}${a ? ` · ${fmt12(a.s)} – ${fmt12(a.s+a.dur)}` : ''}</div>
+    <label for="actName">What</label>
+    <input id="actName" list="actNameList" placeholder="Shopping, Doctor, Family visit…" value="${a ? esc(a.name) : ''}" autocomplete="off">
+    <datalist id="actNameList">${actNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <div class="actrow"><div><label for="actStart">Starts</label><input type="time" id="actStart" value="${hhmm}"></div>
+      <div><label>Lasts</label><div class="durin"><input type="number" id="actH" min="0" max="23" value="${Math.floor(dur/60)}" aria-label="Hours"><span>h</span><input type="number" id="actM" min="0" max="59" step="5" value="${dur%60}" aria-label="Minutes"><span>m</span></div></div></div>
+    <div class="durchips">${DUR_PRESETS.map(m=>`<button type="button" data-dur="${m}" class="${m===dur?'on':''}">${fmtMins(m)}</button>`).join('')}</div>
+    <div class="grid">
+      <button data-aa="save" class="primary">${a ? 'Save' : 'Add to timeline'}</button>
+      ${a ? '<button data-aa="del" class="b-miss">Delete</button>' : '<button data-aa="close">Cancel</button>'}
+    </div>`;
+  popCtx = {k, act: id, atMin: start, anchor: anchor instanceof Element ? anchor : null};
+  pop.classList.add('open');
+  const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  const r = anchor instanceof Element ? anchor.getBoundingClientRect() : {left: anchor.x - 1, right: anchor.x + 1, top: anchor.y - 1, bottom: anchor.y + 1, width: 2};
+  let left = r.left + Math.min(r.width, 60)/2 - pw/2; left = Math.max(10, Math.min(left, window.innerWidth - pw - 10));
+  let top = r.bottom + 8; if(top + ph > window.innerHeight - 10) top = Math.max(10, r.top - ph - 8);
+  pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  const n = document.getElementById('actName'); n.focus(); if(a) n.select();
+}
+function saveAct(){
+  const {k, act, atMin} = popCtx;
+  const name = document.getElementById('actName').value.trim();
+  if(!name){ document.getElementById('actName').focus(); return; }
+  const dur = Math.max(0, (+document.getElementById('actH').value || 0)*60 + (+document.getElementById('actM').value || 0));
+  if(!dur){ document.getElementById('actM').focus(); return; }
+  const t = document.getElementById('actStart').value;
+  let s = t ? toMin(t) : atMin;
+  if(atMin >= 1440 && s < 720) s += 1440;      // clicked after midnight: keep it on this day
+  const d = editDay(k); d.acts = (d.acts || []).slice();
+  if(act){ const i = d.acts.findIndex(x=>x.id===act); if(i >= 0) d.acts[i] = {...d.acts[i], name, s, dur}; }
+  else d.acts.push({id: newId('a'), name, s, dur});
+  putDay(k, d); pop.classList.remove('open'); popCtx = null; render();
+}
+pop.addEventListener('click', ev => {
+  if(!popCtx || popCtx.act === undefined) return;
+  const c = ev.target.closest('[data-dur]');
+  if(c){ const m = +c.dataset.dur; document.getElementById('actH').value = Math.floor(m/60); document.getElementById('actM').value = m%60;
+    pop.querySelectorAll('[data-dur]').forEach(x => x.classList.toggle('on', x === c)); return; }
+  const b = ev.target.closest('[data-aa]'); if(!b) return;
+  if(b.dataset.aa === 'save') saveAct();
+  else if(b.dataset.aa === 'close') closePop();
+  else if(b.dataset.aa === 'del'){ const {k, act} = popCtx; armOrRun(b, 'Click again to delete', () => { const d = editDay(k); d.acts = (d.acts||[]).filter(x=>x.id!==act); putDay(k, d); pop.classList.remove('open'); popCtx = null; render(); }); }
+});
+pop.addEventListener('input', ev => { if(popCtx && popCtx.act !== undefined && (ev.target.id === 'actH' || ev.target.id === 'actM')) pop.querySelectorAll('[data-dur]').forEach(x => x.classList.remove('on')); });
+pop.addEventListener('keydown', ev => { if(popCtx && popCtx.act !== undefined && ev.key === 'Enter' && ev.target.tagName === 'INPUT'){ ev.preventDefault(); saveAct(); } });
 
 function openFlowPop(k, id, anchor){
   const live = id === 'live';
@@ -2637,7 +2738,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.13.5';
+const APP_VERSION = '2026.12.13.6';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2859,7 +2960,7 @@ window.addEventListener('hashchange', () => showView(location.hash.slice(1), fal
 /* ---------- deleting entries ---------- */
 // A cleared day is saved as an empty log (not removed), so the deletion syncs like any other change
 // and other devices replace their copy instead of uploading the old entries again.
-function hasEntries(d){ return !!d && ((d.log && Object.keys(d.log).length) || (d.flows && d.flows.length) || (d.ev && d.ev.length) || d.sleep || d.journal || (d.help && d.help.length) || (d.happen && d.happen.length) || (d.hab && d.hab.length)); }
+function hasEntries(d){ return !!d && ((d.log && Object.keys(d.log).length) || (d.flows && d.flows.length) || (d.ev && d.ev.length) || d.sleep || d.journal || (d.help && d.help.length) || (d.happen && d.happen.length) || (d.hab && d.hab.length) || (d.acts && d.acts.length)); }
 function loggedKeys(){ return Object.keys(state.days).filter(k => hasEntries(state.days[k])).sort(); }
 function clearDays(keys){
   keys.forEach(k => { if(state.days[k]){ state.days[k] = {log:{}}; saveDoc('d-'+k, state.days[k]); } });
