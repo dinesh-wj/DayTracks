@@ -518,7 +518,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 #pop .durchips button{padding:4px 9px;font-size:12px;border-radius:999px}
 #pop .durchips button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 #pop #actName{width:100%}
-.ablk{cursor:pointer}.ablk:hover rect:first-child,.ablk:focus rect:first-child{fill-opacity:.38}
+.ablk{cursor:pointer}.ablk .abg{fill:var(--muted);fill-opacity:.1;stroke:var(--muted);stroke-opacity:.35;stroke-width:1}.ablk:hover .abg,.ablk:focus .abg{fill-opacity:.2;stroke-opacity:.6}
 .row svg .addhit{cursor:copy}
 #addGhost{position:fixed;z-index:9;pointer-events:none;display:none;align-items:center;gap:6px;transform:translate(-11px,-50%)}
 #addGhost.on{display:flex}
@@ -532,6 +532,24 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .npill.w rect{fill:var(--win);stroke:color-mix(in srgb,var(--win) 60%,#000)}
 .npill.w text{fill:#1A1405}
 .npill{filter:drop-shadow(0 2px 6px rgba(0,0,0,.25))}
+
+/* alert card */
+.toast{right:20px;bottom:20px;max-width:420px;width:calc(100vw - 40px);align-items:flex-start;gap:14px;padding:16px 16px 18px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 16%,var(--surface)),color-mix(in srgb,#FF2EAA 8%,var(--surface)));box-shadow:0 18px 50px -12px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.04) inset;overflow:hidden}
+.toast .tico{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--accent),#FF2EAA);box-shadow:0 8px 20px -6px color-mix(in srgb,var(--accent) 80%,transparent)}
+.toast .tbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.toast .tkick{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.toast strong{font-family:var(--display,inherit);font-size:17px;line-height:1.25}
+.toast .note{font-size:13px;color:var(--muted)}
+.toast .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.toast .tchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid var(--line)}
+.toast .tchip.w{background:var(--win);color:#1A1405;border-color:transparent}
+.toast .tacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.toast .tacts button{padding:6px 12px;font-size:13px}
+.toast .tx{position:absolute;top:8px;right:8px;border:0;background:transparent;color:var(--muted);padding:4px 7px;font-size:13px;box-shadow:none}
+.toast .tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#00D6C9,#4070FF,#FF2EAA);transform-origin:left}
+.toast.run .tbar{animation:tdrain 60s linear forwards}
+@keyframes tdrain{to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -661,8 +679,8 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--late)"/></svg>Started late (dips deeper the later it was)</span>
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--miss)"/></svg>Missed (didn’t start)</span>
     <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="var(--surface)" stroke="var(--plan)" stroke-width="2"/></svg>Not logged yet</span>
-    <span><svg width="64" height="12" aria-hidden="true"><defs><linearGradient id="flowLegend"><stop offset="0" stop-color="rgb(142,151,168)"/><stop offset=".25" stop-color="rgb(96,165,214)"/><stop offset=".5" stop-color="rgb(38,184,166)"/><stop offset=".75" stop-color="rgb(46,148,232)"/><stop offset="1" stop-color="rgb(124,77,255)"/></linearGradient></defs><rect x="0" y="1" width="64" height="10" rx="3" fill="url(#flowLegend)"/></svg>Flow block: short → 2 hr+</span>
-    <span><svg width="34" height="14" aria-hidden="true"><rect x="1" y="1" width="32" height="12" rx="4" fill="#E86A92" fill-opacity=".22" stroke="#E86A92" stroke-width="1.5"/><rect x="1" y="1" width="3" height="12" rx="1.5" fill="#E86A92"/></svg>Your activities: hover the plan line and click to add one</span>
+    <span><svg width="64" height="12" aria-hidden="true"><defs><linearGradient id="flowLegend"><stop offset="0" stop-color="rgb(0,214,201)"/><stop offset=".25" stop-color="rgb(0,180,255)"/><stop offset=".5" stop-color="rgb(64,112,255)"/><stop offset=".75" stop-color="rgb(150,70,255)"/><stop offset="1" stop-color="rgb(255,46,170)"/></linearGradient></defs><rect x="0" y="1" width="64" height="10" rx="3" fill="url(#flowLegend)"/></svg>Flow block: short → 2 hr+</span>
+    <span><svg width="34" height="14" aria-hidden="true"><rect x="1" y="1" width="32" height="12" rx="4" fill="#8C93A8" fill-opacity=".15" stroke="#8C93A8" stroke-opacity=".6" stroke-width="1"/><rect x="1" y="1" width="3" height="12" rx="1.5" fill="#8C93A8"/></svg>Your activities: hover the plan line and click to add one</span>
   </div>
 
   <div class="banner" id="banner" hidden></div>
@@ -887,7 +905,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 (function(){
 const GRACE = 0;            // any minute after the planned time counts as late
 let W = 1200; const L = 28, R = 28;   // W grows for plans with milestones only minutes apart
-const ROW_H = 154, PLAN_Y = 26, MISS_Y = 88;   // missed lane sits low enough to leave room for late labels
+const ROW_H = 180, PLAN_Y = 42, MISS_Y = 104;   // missed lane sits low enough to leave room for late labels
 const LS_KEY = 'daytracks.v1';
 
 const DEFAULT_PLAN = [
@@ -1223,9 +1241,9 @@ function rowSVG(k, xs, t0, t1){
     const toBedM = bedM !== null && bedM > nm && (!next || next.id !== bedIt.id) ? bedM - nm : null;
     const tipTxt = next ? `${next.name} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today';
     s += `<line x1="${x}" y1="6" x2="${x}" y2="${ROW_H-4}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-    s += `<circle cx="${x}" cy="5" r="3.5" fill="var(--accent)"/>`;
+    s += `<circle cx="${x}" cy="18" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
     // two pills: time to the next milestone, and time left until Wind down. Sized after render (layoutNowPills).
-    const pill = (cls, big, rest, tip) => `<g class="npill ${cls}"><title>${esc(tip)}</title><rect y="1" height="21" rx="10.5"/><text y="16"><tspan class="nb">${esc(big)}</tspan><tspan class="nr">${esc(rest)}</tspan></text></g>`;
+    const pill = (cls, big, rest, tip) => `<g class="npill ${cls}"><title>${esc(tip)}</title><rect y="6" height="24" rx="12"/><text y="22.5"><tspan class="nb">${esc(big)}</tspan><tspan class="nr">${esc(rest)}</tspan></text></g>`;
     s += `<g class="nowpills" data-x="${x}" data-max="${W - R}">`;
     s += next ? pill('a', hm(left), ` to ${next.name}`, tipTxt) : pill('a', 'now', '', tipTxt);
     if(toBedM !== null) s += pill('w', hm(toBedM), ` to ${bedIt.name}`, `${bedIt.name} at ${fmt12(toMin(bedIt.t))}: time left in your day`);
@@ -1355,10 +1373,10 @@ function render(){
 function layoutNowPills(){
   document.querySelectorAll('.nowpills').forEach(g => {
     const x = +g.dataset.x, max = +g.dataset.max, ps = [...g.querySelectorAll('.npill')];
-    const ws = ps.map(p => { const t = p.querySelector('text'); let w = 60; try{ w = t.getComputedTextLength(); }catch(e){} if(!w) w = t.textContent.length*7.6; return w + 20; });
-    const total = ws.reduce((a,b)=>a+b, 0) + 6*(ws.length-1);
-    let cx = x + 8 + total > max ? x - 8 - total : x + 8;
-    ps.forEach((p,i) => { const r = p.querySelector('rect'), t = p.querySelector('text'); r.setAttribute('x', cx); r.setAttribute('width', ws[i]); t.setAttribute('x', cx + 10); cx += ws[i] + 6; });
+    const ws = ps.map(p => { const t = p.querySelector('text'); let w = 60; try{ w = t.getComputedTextLength(); }catch(e){} if(!w) w = t.textContent.length*7.6; return w + 24; });
+    const total = ws.reduce((a,b)=>a+b, 0) + 10*(ws.length-1);
+    let cx = x + 12 + total > max ? x - 12 - total : x + 12;
+    ps.forEach((p,i) => { const r = p.querySelector('rect'), t = p.querySelector('text'); r.setAttribute('x', cx); r.setAttribute('width', ws[i]); t.setAttribute('x', cx + 12); cx += ws[i] + 10; });
   });
 }
 let lastNowX = null, autoScrolled = false;
@@ -1786,12 +1804,13 @@ function eventsIn(k, s, dur){ return eventsFor(k).filter(e => e.t >= s && e.t <=
 function editDay(k){ return state.days[k] ? clone(state.days[k]) : {log:{}}; }
 function putDay(k, d){ state.days[k] = d; saveDoc('d-'+k, d); }
 
-function notifyUser(title, body, tag){
+function notifyUser(title, body, tag, extra){
   try{
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     // A notification that reuses an earlier one's tag silently replaces it (no pop-up), so every alert gets its own tag.
-    const opts = {body, tag: (tag || 'daytracks') + '-' + Date.now(), icon: 'icon-192.png', badge: 'icon-192.png', renotify: true, silent: false};
-    const direct = () => { try{ const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} };
+    const opts = {body, tag: (tag || 'daytracks') + '-' + Date.now(), icon: 'icon-192.png', badge: 'icon-192.png', renotify: true, silent: false, ...(extra || {})};
+    // buttons (actions) only work through the service worker; a plain notification refuses them
+    const direct = () => { try{ const o = {...opts}; delete o.actions; const n = new Notification(title, o); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} };
     // through the service worker when it's running (required on iPhone/Android), otherwise directly
     if(swReg && swReg.active && swReg.showNotification) swReg.showNotification(title, opts).catch(direct); else direct();
   }catch(e){}
@@ -1805,7 +1824,7 @@ function flowStart(){
   if(isRunning()) return;
   askNotify();
   state.live = {start: Date.now()}; saveDoc('flowlive', state.live);
-  notifyUser('Flow started', 'Started at ' + fmt12(nowMin()) + '. Flow today so far: ' + fmtHMS(flowSecs(todayKey())));
+  notifyUser('⚡ Flow started', 'Started at ' + fmt12(nowMin()) + '. Flow today so far: ' + fmtHMS(flowSecs(todayKey())));
   renderFlow(); render();
 }
 function flowEnd(){
@@ -1907,10 +1926,10 @@ function flowMotto(){
 }
 
 /* flow blocks on the timeline */
-// Block colour follows its length: dull grey for a short block, warming through blue and teal
-// to a vivid violet at 2 hours (the top of the scale; longer blocks stay violet).
+// Block colour follows its length, always vivid: aqua for a short block, through electric blue and violet
+// to hot magenta at 2 hours (the top of the scale; longer blocks stay magenta).
 const FLOW_MAX_MIN = 120;
-const FLOW_STOPS = [[0,[142,151,168]], [30,[96,165,214]], [60,[38,184,166]], [90,[46,148,232]], [120,[124,77,255]]];
+const FLOW_STOPS = [[0,[0,214,201]], [30,[0,180,255]], [60,[64,112,255]], [90,[150,70,255]], [120,[255,46,170]]];
 function flowRGB(sec){
   const m = Math.min(FLOW_MAX_MIN, Math.max(0, sec/60));
   for(let i = 1; i < FLOW_STOPS.length; i++){
@@ -1923,8 +1942,8 @@ const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const shade = (c, f) => c.map(v => Math.round(v*f));
 const lum = c => (0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]) / 255;
 
-const FLOW_Y = 106, FLOW_H = 14;
-const ACT_Y = 128, ACT_H = 20;   // your own activities (Shopping 2h…) sit in the bottom lane
+const FLOW_Y = 122, FLOW_H = 18;
+const ACT_Y = 152, ACT_H = 20;   // your own activities (Shopping 2h…) sit in the bottom lane
 function flowBandSVG(k, xs, t0, t1){
   const x0 = xs(t0); let s = '';
   s += `<text x="${x0-22}" y="${FLOW_Y+FLOW_H/2+3}" font-size="9" fill="var(--flow)" opacity=".9">flow</text>`;
@@ -1938,8 +1957,9 @@ function flowBandSVG(k, xs, t0, t1){
     // Each block is inset 1.5px on both sides and outlined in a darker shade of its own colour,
     // so two blocks recorded back to back show a clear gap and edge between them.
     const c = flowRGB(f.dur), rx = bx + 1.5, rw = Math.max(3, bw - 3);
-    s += `<rect x="${rx}" y="${FLOW_Y}" width="${rw}" height="${FLOW_H}" rx="3" fill="${rgb(c)}" fill-opacity="${f.live?.6:.95}" stroke="${rgb(shade(c,.62))}" stroke-width="1.6" ${f.live?'stroke-dasharray="4 3"':''}/>`;
-    if(rw > 64) s += `<text x="${rx+5}" y="${FLOW_Y+FLOW_H-3.5}" font-size="10" font-weight="700" fill="${lum(c) > .55 ? '#141722' : '#FFFFFF'}" pointer-events="none">${esc(fmtDur(f.dur))}</text>`;
+    s += `<rect x="${rx}" y="${FLOW_Y}" width="${rw}" height="${FLOW_H}" rx="5" fill="${rgb(c)}" fill-opacity="${f.live?.75:1}" stroke="${rgb(shade(c,.6))}" stroke-width="1.6" ${f.live?'stroke-dasharray="4 3"':''} style="filter:drop-shadow(0 0 6px rgba(${c.join(',')},.65))"/>`;
+    s += `<rect x="${rx+1.5}" y="${FLOW_Y+1.5}" width="${Math.max(0, rw-3)}" height="${FLOW_H/2-1}" rx="3.5" fill="#fff" fill-opacity=".28" pointer-events="none"/>`;
+    if(rw > 64) s += `<text x="${rx+6}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" fill="${lum(c) > .6 ? '#0B1020' : '#FFFFFF'}" pointer-events="none">${esc(fmtDur(f.dur))}</text>`;
     s += '</g>';
     if(f.live){
       const motto = flowMotto(), ex = rx + rw, w = motto.length*6.8;
@@ -1970,11 +1990,11 @@ function actBandSVG(k, xs, t0, t1, example){
     const bx = xs(a.s) + 1.5, bw = Math.max(4, xs(a.s + a.dur) - xs(a.s) - 3), c = actColor(a.name);
     const tip = `${a.name} · ${fmt12(a.s)} – ${fmt12(a.s + a.dur)} · ${fmtMins(a.dur)}${a.note ? ' · ' + a.note : ''}`;
     s += `<g class="ablk" data-k="${k}" data-a="${esc(a.id)}" tabindex="0" role="button" aria-label="${esc(tip)}"><title>${esc(tip)}</title>`;
-    s += `<rect x="${bx}" y="${ACT_Y}" width="${bw}" height="${ACT_H}" rx="5" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.6"/>`;
-    s += `<rect x="${bx}" y="${ACT_Y}" width="4" height="${ACT_H}" rx="2" fill="${c}"/>`;
+    s += `<rect class="abg" x="${bx}" y="${ACT_Y}" width="${bw}" height="${ACT_H}" rx="5"/>`;
+    s += `<rect x="${bx}" y="${ACT_Y}" width="3" height="${ACT_H}" rx="1.5" fill="var(--muted)" fill-opacity=".55"/>`;
     const label = bw > 90 ? `${a.name} · ${fmtMins(a.dur)}` : a.name;
     const maxCh = Math.floor((bw - 12)/6.4);
-    if(maxCh >= 2) s += `<text x="${bx+8}" y="${ACT_Y+ACT_H/2+4}" font-size="11" font-weight="600" fill="var(--ink)" pointer-events="none">${esc(label.length > maxCh ? label.slice(0, Math.max(1, maxCh-1)) + '…' : label)}</text>`;
+    if(maxCh >= 2) s += `<text x="${bx+8}" y="${ACT_Y+ACT_H/2+4}" font-size="11" font-weight="500" fill="var(--muted)" pointer-events="none">${esc(label.length > maxCh ? label.slice(0, Math.max(1, maxCh-1)) + '…' : label)}</text>`;
     s += '</g>';
   });
   return s;
@@ -2776,7 +2796,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.13.8';
+const APP_VERSION = '2026.12.13.9';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2797,7 +2817,7 @@ document.getElementById('alertBtn').onclick = async () => {
   if(alertsOn() && Notification.permission === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'off'); }catch(e){} syncAlertBtn(); return; }
   let perm = Notification.permission;
   if(perm === 'default'){ try{ perm = await Notification.requestPermission(); }catch(e){} }
-  if(perm === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'on'); }catch(e){} fireAlert('Milestone alerts are on', 'You’ll get a heads-up 1 minute before each milestone while Day Tracks is open.'); }
+  if(perm === 'granted'){ try{ localStorage.setItem(ALERT_KEY, 'on'); }catch(e){} fireAlert('Milestone alerts are on', 'You’ll get a heads-up 1 minute before each milestone while Day Tracks is open.', {emoji: '🔔', kicker: 'All set'}); }
   syncAlertBtn();
 };
 function checkMilestoneAlerts(){
@@ -2812,7 +2832,7 @@ function checkMilestoneAlerts(){
     if(left <= -30 || left > 75 || log[it.id] || sent.ids.includes(it.id)) return;
     const next = plan[i+1], len = next ? toMin(next.t) - toMin(it.t) : null;
     const title = left > 20 ? `${it.name} in 1 minute` : `${it.name} starts now`;
-    fireAlert(title, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtDur(len*60)} until ${next.name}` : ''}`);
+    fireAlert(title, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtMins(len)} block` : ''}`, alertMeta(tk, it, plan));
     sent.ids.push(it.id);
   });
   try{ localStorage.setItem(ALERTED_KEY, JSON.stringify(sent)); }catch(e){}
@@ -2882,17 +2902,89 @@ function chime(){
   }catch(e){}
 }
 let titleTimer = null; const baseTitle = document.title;
-function fireAlert(title, body){
-  notifyUser(title, body, 'daytracks-next');
+// a fitting emoji for a milestone name
+function kindEmoji(name){
+  const n = (name||'').toLowerCase();
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break/,'☕'],[/read/,'📖'],[/walk/,'🚶'],[/work|focus|study/,'💼']];
+  const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
+}
+// A picture for the notification (Windows and Android show it as a large banner): milestone, start time,
+// how far through today's plan you are, and the time left until Wind down.
+function notifImage(o){
+  try{
+    const c = document.createElement('canvas'); c.width = 720; c.height = 300; const g = c.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 720, 300); bg.addColorStop(0, '#0E1230'); bg.addColorStop(1, '#1B1240'); g.fillStyle = bg; g.fillRect(0, 0, 720, 300);
+    const glow = (x, y, r, col) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 720, 300); };
+    glow(110, 60, 260, 'rgba(110,124,255,.55)'); glow(660, 280, 260, 'rgba(255,46,170,.35)'); glow(640, 20, 200, 'rgba(33,185,168,.3)');
+    const F = '"Segoe UI", system-ui, -apple-system, sans-serif';
+    g.font = `84px ${F}`; g.textBaseline = 'middle'; g.fillText(o.emoji, 40, 110);
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 22px ${F}`; g.fillText(o.kicker.toUpperCase(), 160, 70);
+    g.fillStyle = '#fff'; g.font = `800 52px ${F}`; let nm = o.name; while(g.measureText(nm).width > 520 && nm.length > 3) nm = nm.slice(0, -2); if(nm !== o.name) nm += '…'; g.fillText(nm, 158, 122);
+    // progress through today's plan
+    const bx = 40, by = 200, bw = 640, bh = 14;
+    g.fillStyle = 'rgba(255,255,255,.14)'; g.beginPath(); g.roundRect(bx, by, bw, bh, 7); g.fill();
+    const pg = g.createLinearGradient(bx, 0, bx + bw, 0); pg.addColorStop(0, '#00D6C9'); pg.addColorStop(.5, '#4070FF'); pg.addColorStop(1, '#FF2EAA');
+    g.fillStyle = pg; g.beginPath(); g.roundRect(bx, by, Math.max(bh, bw*o.progress), bh, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 20px ${F}`; g.fillText(`${Math.round(o.progress*100)}% of today's plan`, bx, 245);
+    if(o.toBed){ g.font = `800 22px ${F}`; const t = '⏳ ' + o.toBed, w = g.measureText(t).width + 32;
+      g.fillStyle = '#F5CB3B'; g.beginPath(); g.roundRect(720 - 40 - w, 226, w, 38, 19); g.fill(); g.fillStyle = '#1A1405'; g.fillText(t, 720 - 40 - w + 16, 246); }
+    return c.toDataURL('image/png');
+  }catch(e){ return undefined; }
+}
+// Every alert shows three ways: desktop notification, an on-page card with a chime, and the tab title.
+// meta (optional): {k, id, emoji, kicker, chips:[{t, cls}], image}
+function fireAlert(title, body, meta){
+  meta = meta || {};
+  const extra = {};
+  if(meta.image) extra.image = meta.image;
+  if(meta.id){ extra.actions = [{action: 'start', title: '▶ Started now'}, {action: 'snooze', title: '⏰ Snooze 5 min'}]; extra.data = {k: meta.k, id: meta.id}; extra.requireInteraction = true; }
+  notifyUser(`${meta.emoji || '⏰'} ${title}`, body, 'daytracks-next', extra);
   chime();
   const t = document.getElementById('toast');
-  t.innerHTML = `<span class="calicon" aria-hidden="true">⏰</span><span><strong>${esc(title)}</strong><br><span class="note">${esc(body)}</span></span><button class="mini" data-tclose="1">OK</button>`;
-  t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 60000);
+  t.innerHTML = `<div class="tico" aria-hidden="true">${meta.emoji || '⏰'}</div>
+    <div class="tbody">${meta.kicker ? `<div class="tkick">${esc(meta.kicker)}</div>` : ''}<strong>${esc(title)}</strong><div class="note">${esc(body)}</div>
+      ${(meta.chips||[]).length ? `<div class="tchips">${meta.chips.map(c => `<span class="tchip ${c.cls||''}">${esc(c.t)}</span>`).join('')}</div>` : ''}
+      <div class="tacts">${meta.id ? `<button class="primary" data-tact="start">▶ Started now</button><button data-tact="snooze">Snooze 5 min</button>` : ''}<button data-tclose="1">${meta.id ? 'Dismiss' : 'OK'}</button></div></div>
+    <button class="tx" data-tclose="1" aria-label="Close">✕</button><div class="tbar"></div>`;
+  t._meta = meta;
+  t.hidden = false; t.classList.remove('run'); void t.offsetWidth; t.classList.add('run');
+  clearTimeout(t._h); t._h = setTimeout(() => t.hidden = true, 60000);
   clearInterval(titleTimer); let on = false, n = 0;
-  titleTimer = setInterval(() => { document.title = (on = !on) ? '⏰ ' + title : baseTitle; if(++n > 40 || !document.hidden && n > 6){ clearInterval(titleTimer); document.title = baseTitle; } }, 1000);
+  titleTimer = setInterval(() => { document.title = (on = !on) ? `${meta.emoji || '⏰'} ` + title : baseTitle; if(++n > 40 || !document.hidden && n > 6){ clearInterval(titleTimer); document.title = baseTitle; } }, 1000);
 }
-document.getElementById('toast').addEventListener('click', ev => { if(ev.target.closest('[data-tclose]')) document.getElementById('toast').hidden = true; });
-document.getElementById('alertTest').onclick = () => fireAlert('Test alert', 'If you can see this as a desktop notification, milestone alerts will reach you.');
+// "Started now" and "Snooze" from the on-page card or from the system notification's buttons
+const snoozed = {};
+function alertAction(action, k, id){
+  const it = planFor(k).find(x => x.id === id); if(!it) return;
+  if(action === 'start'){ const lg = (state.days[k] && state.days[k].log) || {}; if(!lg[id]) setEntry(k, id, {s:'done', t: toHHMM(nowMin())}); }
+  else if(action === 'snooze'){ clearTimeout(snoozed[id]); snoozed[id] = setTimeout(() => { const lg = (state.days[k] && state.days[k].log) || {}; if(!lg[id]) fireAlert(`${it.name}: snoozed reminder`, `Planned for ${fmt12(toMin(it.t))}. Log it when you start.`, {k, id, emoji: kindEmoji(it.name), kicker: 'Snoozed 5 min'}); }, 5*60000); }
+  document.getElementById('toast').hidden = true;
+}
+document.getElementById('toast').addEventListener('click', ev => {
+  const t = document.getElementById('toast');
+  if(ev.target.closest('[data-tclose]')){ t.hidden = true; return; }
+  const a = ev.target.closest('[data-tact]'); if(a && t._meta && t._meta.id) alertAction(a.dataset.tact, t._meta.k, t._meta.id);
+});
+try{ if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { const d = ev.data || {}; if(d.type === 'notif-action' && d.data) alertAction(d.action, d.data.k, d.data.id); }); }catch(e){}
+try{ const q = new URLSearchParams(location.search); if(q.get('na') && q.get('k') && q.get('id')){ setTimeout(() => alertAction(q.get('na'), q.get('k'), q.get('id')), 1500); history.replaceState(null, '', location.pathname + location.hash); } }catch(e){}
+document.getElementById('alertTest').onclick = () => {
+  const tk = todayKey(), plan = [...planFor(tk)].sort((a,b) => toMin(a.t) - toMin(b.t)), nm = nowMin(), it = plan.find(x => toMin(x.t) > nm);
+  if(!it){ fireAlert('Test alert', 'If you can see this as a desktop notification, milestone alerts will reach you.', {emoji: '🔔', kicker: 'Test'}); return; }
+  fireAlert(`Test: ${it.name} in 1 minute`, 'This is how milestone alerts look. If you can see it as a desktop notification, they will reach you.', {...alertMeta(tk, it, plan), id: null});
+};
+// details shared by the card and the system notification
+function alertMeta(k, it, plan){
+  const nm = nowMin(), i = plan.indexOf(it), next = plan[i+1];
+  const first = plan.length ? toMin(plan[0].t) : 0, last = plan.length ? toMin(plan[plan.length-1].t) : 1;
+  const progress = Math.max(0, Math.min(1, (nm - first)/Math.max(1, last - first)));
+  const bedIt = plan.find(x => /wind/i.test(x.name)) || plan.find(x => BED_RX.test(x.name));
+  let bedM = bedIt ? toMin(bedIt.t) : null; if(bedM !== null && bedM < 720) bedM += 1440;
+  const hm = m => m >= 60 ? Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m' : m+'m';
+  const toBed = bedIt && bedIt.id !== it.id && bedM > nm ? `${hm(bedM - nm)} to ${bedIt.name}` : '';
+  const emoji = kindEmoji(it.name), kicker = `Up next · ${fmt12(toMin(it.t))}`;
+  const chips = []; if(next) chips.push({t: `then ${next.name} at ${fmt12(toMin(next.t))}`}); if(toBed) chips.push({t: '⏳ ' + toBed, cls: 'w'});
+  return {k, id: it.id, emoji, kicker, chips, image: notifImage({emoji, kicker, name: it.name, progress, toBed})};
+}
 const _sync = syncAlertBtn;
 syncAlertBtn = function(){ _sync(); document.getElementById('alertTest').hidden = !(alertsOn() && canNotify() && Notification.permission === 'granted'); };
 syncAlertBtn();
