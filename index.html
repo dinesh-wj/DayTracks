@@ -82,12 +82,26 @@ svg text{font-family:var(--body)}
 .ex .hit{cursor:default}
 .planbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
 .planhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
-.planlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
-.pitem{display:flex;gap:6px;align-items:center}
-.pitem input[type=time]{width:118px}
-.pitem input[type=text]{flex:1;min-width:0}
+.planlist{display:flex;flex-direction:column;gap:4px;max-width:900px}
+.prow{display:grid;grid-template-columns:20px 128px minmax(120px,1fr) 104px auto;gap:6px;align-items:center;padding:3px 6px;border-radius:8px;border:1px solid transparent}
+.prow:hover{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.prow.dragging{opacity:.45}
+.prow.drop-before{border-top:2px solid var(--accent)} .prow.drop-after{border-bottom:2px solid var(--accent)}
+.grip{cursor:grab;color:var(--muted);font-size:16px;text-align:center;user-select:none}
+.plen{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.plen input{width:62px;padding:5px 6px}
+.plen.end{font-style:italic}
+.pacts{display:inline-flex;gap:3px}
+.pacts button{padding:4px 8px;font-size:13px;color:var(--muted);min-width:30px}
+.pacts button:disabled{opacity:.3}
+.planbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.pushlbl{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+.psum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pchip{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.warn{color:var(--late)}
+.warn:empty{display:none}
+@media (max-width:640px){ .prow{grid-template-columns:18px minmax(0,1fr) minmax(0,1.3fr);row-gap:6px;padding:8px 4px;border-bottom:1px solid var(--line)} .prow > *{min-width:0} .prow input{min-width:0;width:100%} .prow .plen{grid-column:2} .prow .plen input{width:70px} .prow .pacts{grid-column:3;justify-self:end;flex-wrap:wrap;justify-content:flex-end} .pacts button{min-width:0;padding:4px 7px} }
 input{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 8px}
-.pitem button{padding:6px 9px;color:var(--muted)}
 .note{font-size:13px;color:var(--muted)}
 .save-status{font-size:13px;color:var(--muted)}
 #pop{position:fixed;z-index:10;width:320px;max-width:calc(100vw - 20px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:14px;display:none;flex-direction:column;gap:10px}
@@ -509,7 +523,12 @@ footer{font-size:13px;color:var(--muted)}
       <textarea id="pasteText" rows="8" placeholder="06:30 Work 1&#10;07:30 Meditation&#10;07:40 Rest"></textarea>
       <div class="nav"><button id="pasteApply" class="primary">Use this list</button><span class="note" id="pasteMsg" aria-live="polite"></span></div>
     </details>
+    <div class="planbar">
+      <label class="pushlbl"><input type="checkbox" id="pushMode" checked> Push later milestones when I change a length, insert or remove</label>
+    </div>
+    <div class="psum" id="planSummary"></div>
     <div class="planlist" id="planList"></div>
+    <p class="note warn" id="planWarn" aria-live="polite"></p>
     <div class="nav">
       <button id="addItem">Add milestone</button>
       <button id="discardPlan" hidden>Discard changes</button>
@@ -1335,12 +1354,21 @@ function renderPlan(){
   const isDef = editId === state.defaultTpl, sd = document.getElementById('setDefault');
   sd.disabled = isDef; sd.textContent = isDef ? 'This is the default plan' : 'Make this the default';
   const del = document.getElementById('delTpl'); del.disabled = state.templates.length < 2; del.dataset.confirm = ''; del.textContent = 'Delete template';
-  document.getElementById('planList').innerHTML = draft.items.map((it,i)=>`
-    <div class="pitem">
-      <input type="time" id="pt-${esc(it.id)}" data-i="${i}" data-f="t" value="${esc(it.t)}" aria-label="Time for milestone ${i+1}">
+  const its = draft.items, n = its.length;
+  document.getElementById('planList').innerHTML = its.map((it,i)=>{ const len = lenOf(i), nm = esc(it.name||'milestone');
+    return `<div class="prow" data-row="${i}">
+      <span class="grip" title="Drag to reorder" aria-hidden="true">⠿</span>
+      <input type="time" id="pt-${esc(it.id)}" data-i="${i}" data-f="t" value="${esc(it.t)}" aria-label="Start time for ${nm}">
       <input type="text" id="pn-${esc(it.id)}" data-i="${i}" data-f="name" value="${esc(it.name)}" aria-label="Name for milestone ${i+1}" placeholder="Milestone name">
-      <button data-del="${i}" aria-label="Remove ${esc(it.name||'milestone')}">✕</button>
-    </div>`).join('');
+      ${len === null ? '<span class="plen end">end of day</span>' : `<span class="plen"><input type="number" min="1" max="720" step="1" data-len="${i}" value="${len}" aria-label="Length of ${nm} in minutes"> min</span>`}
+      <span class="pacts">
+        <button data-act="up" data-i="${i}" ${i===0?'disabled':''} title="Move up" aria-label="Move ${nm} up">↑</button>
+        <button data-act="down" data-i="${i}" ${i===n-1?'disabled':''} title="Move down" aria-label="Move ${nm} down">↓</button>
+        <button data-act="ins" data-i="${i}" title="Insert a milestone after this one" aria-label="Insert after ${nm}">＋</button>
+        <button data-act="dup" data-i="${i}" title="Duplicate this milestone" aria-label="Duplicate ${nm}">⧉</button>
+        <button data-act="del" data-i="${i}" title="Remove" aria-label="Remove ${nm}">✕</button>
+      </span></div>`; }).join('');
+  renderPlanSummary();
   markDirty();
 }
 function markDirty(){
@@ -1362,8 +1390,89 @@ document.getElementById('tplTabs').addEventListener('click', ev=>{
 });
 document.getElementById('tplName').addEventListener('input', ev=>{ draft.name = ev.target.value; markDirty(); });
 const planList = document.getElementById('planList');
-planList.addEventListener('input', ev=>{ const el = ev.target; if(el.dataset.i===undefined) return; draft.items[+el.dataset.i][el.dataset.f] = el.value; markDirty(); });
-planList.addEventListener('click', ev=>{ const b = ev.target.closest('[data-del]'); if(!b) return; draft.items.splice(+b.dataset.del,1); const n = draft.name; renderPlan(); draft.name = n; });
+// Editing rules. A milestone's length is the time until the next one starts.
+// "Push later milestones" on: changing a length, inserting, duplicating or removing shifts everything after it.
+// Off: the change stays inside the neighbouring block (an insert takes time from the block above, a removal gives it back).
+// Reordering keeps every block's length and re-times the day from the first milestone's start.
+const lenOf = i => { const its = draft.items; return i < its.length - 1 ? toMin(its[i+1].t) - toMin(its[i].t) : null; };
+const pushOn = () => document.getElementById('pushMode').checked;
+let planWarn = '';
+function setT(it, m){ if(m > 1439){ planWarn = 'Some milestones would run past midnight, so they were stopped at 11:59 PM. Shorten something earlier in the day.'; m = 1439; } if(m < 0) m = 0; it.t = toHHMM(m); }
+function shiftFrom(j, delta){ for(let k = j; k < draft.items.length; k++) setT(draft.items[k], toMin(draft.items[k].t) + delta); }
+function sortDraft(){ draft.items.sort((a,b) => toMin(a.t) - toMin(b.t)); }
+function reflow(focusSel){
+  const n = draft.name; renderPlan(); draft.name = n; document.getElementById('tplName').value = n; markDirty();
+  document.getElementById('planWarn').textContent = planWarn; planWarn = '';
+  if(focusSel){ const el = planList.querySelector(focusSel); if(el){ el.focus(); if(el.select) el.select(); } }
+}
+function moveItem(from, to){
+  const its = draft.items; if(to < 0 || to >= its.length || from === to) return;
+  const start = toMin(its[0].t), lens = its.map((_,i) => lenOf(i) ?? 10);
+  const [it] = its.splice(from, 1), [ln] = lens.splice(from, 1); its.splice(to, 0, it); lens.splice(to, 0, ln);
+  let t = start; its.forEach((x, i) => { setT(x, t); t += lens[i]; });
+  reflow(`[data-act="${to > from ? 'down' : 'up'}"][data-i="${to}"]`);
+}
+function insertAfter(i, name, len){
+  const its = draft.items, cur = lenOf(i), item = {id: newId('m'), t: its[i].t, name: name || ''};
+  if(cur === null){ setT(item, toMin(its[i].t) + 30); }                       // after the last one
+  else if(pushOn()){ setT(item, toMin(its[i+1].t)); shiftFrom(i+1, len); }      // new block where the next started; the rest move later
+  else { const take = Math.min(len, Math.max(1, Math.floor(cur/2))); setT(item, toMin(its[i+1].t) - take); }   // carve it out of this block
+  its.splice(i+1, 0, item);
+  reflow(name ? `[data-len="${i+1}"]` : `#pn-${CSS.escape(item.id)}`);
+}
+planList.addEventListener('input', ev=>{ const el = ev.target; if(el.dataset.i===undefined || !el.dataset.f) return; draft.items[+el.dataset.i][el.dataset.f] = el.value; renderPlanSummary(); markDirty(); });
+planList.addEventListener('change', ev=>{
+  const el = ev.target;
+  if(el.dataset.f === 't'){ sortDraft(); reflow(); return; }                     // a typed start time re-sorts the list
+  if(el.dataset.len !== undefined){
+    const i = +el.dataset.len, cur = lenOf(i), v = Math.round(+el.value);
+    if(!(v >= 1)){ el.value = cur; return; }
+    if(pushOn()) shiftFrom(i+1, v - cur);
+    else { const room = (i+2 < draft.items.length ? toMin(draft.items[i+2].t) : 1440) - toMin(draft.items[i].t) - 1;
+      if(v > room){ planWarn = `Without “Push later milestones” this block can be at most ${room} min.`; }
+      setT(draft.items[i+1], toMin(draft.items[i].t) + Math.min(v, room)); }
+    reflow();
+  }
+});
+planList.addEventListener('click', ev=>{
+  const b = ev.target.closest('[data-act]'); if(!b) return;
+  const i = +b.dataset.i, its = draft.items, len = lenOf(i);
+  if(b.dataset.act === 'up') moveItem(i, i-1);
+  else if(b.dataset.act === 'down') moveItem(i, i+1);
+  else if(b.dataset.act === 'ins') insertAfter(i, '', 10);
+  else if(b.dataset.act === 'dup') insertAfter(i, its[i].name, len ?? 10);
+  else if(b.dataset.act === 'del'){
+    if(pushOn() && len !== null && i > 0) shiftFrom(i+1, -len);                // later milestones move up into the gap
+    its.splice(i, 1); reflow();
+  }
+});
+// drag and drop by the ⠿ handle
+let dragFrom = null;
+planList.addEventListener('pointerdown', ev => { const g = ev.target.closest('.grip'); if(g) g.closest('.prow').draggable = true; });
+planList.addEventListener('dragstart', ev => { const r = ev.target.closest('.prow'); if(!r) return; dragFrom = +r.dataset.row; r.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; try{ ev.dataTransfer.setData('text/plain', String(dragFrom)); }catch(e){} });
+planList.addEventListener('dragover', ev => {
+  if(dragFrom === null) return; const r = ev.target.closest('.prow'); if(!r) return; ev.preventDefault();
+  planList.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before','drop-after'));
+  const box = r.getBoundingClientRect(); r.classList.add(ev.clientY < box.top + box.height/2 ? 'drop-before' : 'drop-after');
+});
+planList.addEventListener('drop', ev => {
+  if(dragFrom === null) return; ev.preventDefault();
+  const r = ev.target.closest('.prow'); if(!r) return;
+  let to = +r.dataset.row; if(r.classList.contains('drop-after')) to++; if(to > dragFrom) to--;
+  const from = dragFrom; dragFrom = null; moveItem(from, to);
+});
+planList.addEventListener('dragend', () => { dragFrom = null; planList.querySelectorAll('.prow').forEach(r => { r.draggable = false; r.classList.remove('dragging','drop-before','drop-after'); }); });
+// summary: span of the day and time per kind of milestone ("Work 1", "Work 2" → Work)
+try{ const pm = localStorage.getItem('daytracks.push'); if(pm) document.getElementById('pushMode').checked = pm === 'on'; }catch(e){}
+document.getElementById('pushMode').addEventListener('change', ev => { try{ localStorage.setItem('daytracks.push', ev.target.checked ? 'on' : 'off'); }catch(e){} });
+function renderPlanSummary(){
+  const its = draft.items, el = document.getElementById('planSummary'); if(!its.length){ el.innerHTML = ''; return; }
+  const sorted = [...its].sort((a,b) => toMin(a.t) - toMin(b.t)), by = {};
+  sorted.forEach((it, i) => { if(i === sorted.length - 1) return; const k = (it.name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed';
+    by[k] = (by[k] || 0) + toMin(sorted[i+1].t) - toMin(it.t); });
+  const parts = Object.entries(by).sort((a,b) => b[1] - a[1]).map(([k,m]) => `<span class="pchip"><strong>${esc(k)}</strong> ${fmtHM(m)}</span>`);
+  el.innerHTML = `<span class="note">${its.length} milestones · ${fmt12(toMin(sorted[0].t))} – ${fmt12(toMin(sorted[sorted.length-1].t))}</span> ${parts.join('')}`;
+}
 document.getElementById('addItem').onclick = ()=>{
   const last = draft.items.length ? toMin(draft.items[draft.items.length-1].t || '21:00') : 330;
   draft.items.push({id:newId('m'), t: toHHMM(Math.min(last+30, 1439)), name:''});
@@ -2337,7 +2446,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.08.3';
+const APP_VERSION = '2026.12.13.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
