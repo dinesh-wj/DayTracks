@@ -595,12 +595,12 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .dedit .dnow::before{top:-4px;left:-3px;width:8px;height:8px;background:var(--now)}
 .dedit .dnowlbl{background:var(--now);color:#fff;font-weight:700}
 
-.leftrow{position:sticky;left:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 24px 0;width:max-content;max-width:100vw}
-.leftrow .lrlbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
-.lrchip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:var(--ink);white-space:nowrap}
+.leftrow{position:sticky;left:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:12px 24px 10px;width:max-content;max-width:100vw}
+.leftrow .lrlbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.lrchip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 12px 4px 10px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:var(--ink);white-space:nowrap}
 .lrchip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .lrchip b{font-family:var(--mono);font-weight:700}
-.lrchip small{font-size:11px;color:var(--muted)}
+.lrchip small{font-size:11px;color:var(--muted);margin-left:1px}
 .lrchip.cur{background:color-mix(in srgb,var(--c) 26%,transparent);border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 20%,transparent)}
 </style>
 </head>
@@ -3072,7 +3072,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.7';
+const APP_VERSION = '2026.12.14.8';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
