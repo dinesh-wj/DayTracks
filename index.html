@@ -602,6 +602,12 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .lrchip b{font-family:var(--mono);font-weight:700}
 .lrchip small{font-size:11px;color:var(--muted);margin-left:1px}
 .lrchip.cur{background:color-mix(in srgb,var(--c) 26%,transparent);border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 20%,transparent)}
+
+#pop .akind{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line)}
+#pop .akind button{border:0;background:transparent;box-shadow:none;padding:7px 10px;font-weight:600;border-radius:9px;color:var(--muted)}
+#pop .akind button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#pop .akind button[data-akind="flow"].on{background:linear-gradient(135deg,rgb(64,164,220),rgb(134,102,226));color:#fff}
+#pop #actWhat[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -711,16 +717,6 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
         <div><div class="k">All-time flow</div><div class="v" id="ftAll">00:00:00</div><div class="n" id="ftAllN"></div></div>
       </div>
     </div>
-    <details class="addflow">
-      <summary>Add a flow block by hand</summary>
-      <form id="addForm" class="tplmeta">
-        <label for="addDate">Date</label><input type="date" id="addDate" required>
-        <label for="addTime">Start</label><input type="time" id="addTime" required>
-        <label for="addMins">Length (min)</label><input type="number" id="addMins" min="1" max="1440" step="1" value="60" required>
-        <button type="submit" class="primary">Add block</button>
-        <span class="note" id="addMsg" aria-live="polite"></span>
-      </form>
-    </details>
     <p class="note">Shortcuts while this page is open: <kbd>Alt</kbd>+<kbd>.</kbd> start or end flow · <kbd>Alt</kbd>+<kbd>/</kbd> distraction · <kbd>Alt</kbd>+<kbd>*</kbd> win (the numpad keys work too). Flow blocks show on each day as rectangles along the bottom of its track.</p>
   </section>
 
@@ -2299,19 +2295,20 @@ function openActPop(k, id, atMin, anchor){
   const start = a ? a.s : Math.max(0, Math.round(atMin/15)*15);
   const dur = a ? a.dur : 60;
   const hhmm = toHHMM(((start % 1440) + 1440) % 1440);
-  pop.innerHTML = `<h3 id="popTitle">${a ? 'Edit activity' : 'Add activity'}</h3>
+  pop.innerHTML = `<h3 id="popTitle">${a ? 'Edit activity' : 'Add to timeline'}</h3>
     <div class="meta">${esc(prettyDate(k))}${a ? ` · ${fmt12(a.s)} – ${fmt12(a.s+a.dur)}` : ''}</div>
-    <label for="actName">What</label>
+    ${a ? '' : `<div class="akind" role="radiogroup" aria-label="What to add"><button type="button" role="radio" aria-checked="true" data-akind="act" class="on">Activity</button><button type="button" role="radio" aria-checked="false" data-akind="flow">⚡ Flow block</button></div>`}
+    <div id="actWhat"><label for="actName">What</label>
     <input id="actName" list="actNameList" placeholder="Shopping, Doctor, Family visit…" value="${a ? esc(a.name) : ''}" autocomplete="off">
-    <datalist id="actNameList">${actNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+    <datalist id="actNameList">${actNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
     <div class="actrow"><div><label for="actStart">Starts</label><input type="time" id="actStart" value="${hhmm}"></div>
       <div><label>Lasts</label><div class="durin"><input type="number" id="actH" min="0" max="23" value="${Math.floor(dur/60)}" aria-label="Hours"><span>h</span><input type="number" id="actM" min="0" max="59" step="5" value="${dur%60}" aria-label="Minutes"><span>m</span></div></div></div>
     <div class="durchips">${DUR_PRESETS.map(m=>`<button type="button" data-dur="${m}" class="${m===dur?'on':''}">${fmtMins(m)}</button>`).join('')}</div>
     <div class="grid">
-      <button data-aa="save" class="primary">${a ? 'Save' : 'Add to timeline'}</button>
+      <button data-aa="save" class="primary" id="actSave">${a ? 'Save' : 'Add activity'}</button>
       ${a ? '<button data-aa="del" class="b-miss">Delete</button>' : '<button data-aa="close">Cancel</button>'}
     </div>`;
-  popCtx = {k, act: id, atMin: start, anchor: anchor instanceof Element ? anchor : null};
+  popCtx = {k, act: id, atMin: start, kind: 'act', anchor: anchor instanceof Element ? anchor : null};
   pop.classList.add('open');
   const pw = pop.offsetWidth, ph = pop.offsetHeight;
   const r = anchor instanceof Element ? anchor.getBoundingClientRect() : {left: anchor.x - 1, right: anchor.x + 1, top: anchor.y - 1, bottom: anchor.y + 1, width: 2};
@@ -2321,12 +2318,13 @@ function openActPop(k, id, atMin, anchor){
   const n = document.getElementById('actName'); n.focus(); if(a) n.select();
 }
 function saveAct(){
-  const {k, act, atMin} = popCtx;
+  const {k, act, atMin, kind} = popCtx;
   const name = document.getElementById('actName').value.trim();
-  if(!name){ document.getElementById('actName').focus(); return; }
+  if(kind !== 'flow' && !name){ document.getElementById('actName').focus(); return; }
   const dur = Math.max(0, (+document.getElementById('actH').value || 0)*60 + (+document.getElementById('actM').value || 0));
   if(!dur){ document.getElementById('actM').focus(); return; }
   const t = document.getElementById('actStart').value;
+  if(kind === 'flow'){ pop.classList.remove('open'); popCtx = null; addBlockManually(k, t || toHHMM(atMin % 1440), dur); return; }
   let s = t ? toMin(t) : atMin;
   if(atMin >= 1440 && s < 720) s += 1440;      // clicked after midnight: keep it on this day
   const d = editDay(k); d.acts = (d.acts || []).slice();
@@ -2336,6 +2334,11 @@ function saveAct(){
 }
 pop.addEventListener('click', ev => {
   if(!popCtx || popCtx.act === undefined) return;
+  const kb = ev.target.closest('[data-akind]');
+  if(kb){ popCtx.kind = kb.dataset.akind; const fl = popCtx.kind === 'flow';
+    pop.querySelectorAll('[data-akind]').forEach(x => { x.classList.toggle('on', x === kb); x.setAttribute('aria-checked', x === kb); });
+    document.getElementById('actWhat').hidden = fl; document.getElementById('actSave').textContent = fl ? 'Add flow block' : 'Add activity';
+    if(!fl) document.getElementById('actName').focus(); return; }
   const c = ev.target.closest('[data-dur]');
   if(c){ const m = +c.dataset.dur; document.getElementById('actH').value = Math.floor(m/60); document.getElementById('actM').value = m%60;
     pop.querySelectorAll('[data-dur]').forEach(x => x.classList.toggle('on', x === c)); return; }
@@ -2430,7 +2433,7 @@ function renderTrend(){
   if(avg > 0){ const y = yOf(avg);
     s += `<line x1="${ml}" y1="${y}" x2="${Wd-mr}" y2="${y}" stroke="var(--muted)" stroke-dasharray="5 4"/>`;
     s += `<text x="${Wd-mr}" y="14" font-size="11" text-anchor="end" fill="var(--muted)" font-style="italic">avg ${fmtV(avg)}${mode==='today'?' per hour since your first session':''}</text>`; }
-  if(!bars.some(b=>b.v)) s += `<text x="${ml+pw/2}" y="${mt+ph/2}" font-size="14" text-anchor="middle" fill="var(--muted)">No flow logged in this range yet. Start a session or add a block by hand.</text>`;
+  if(!bars.some(b=>b.v)) s += `<text x="${ml+pw/2}" y="${mt+ph/2}" font-size="14" text-anchor="middle" fill="var(--muted)">No flow logged in this range yet. Start a session, or click the plan line to add a block.</text>`;
   s += `<line x1="${ml}" y1="${base}" x2="${Wd-mr}" y2="${base}" stroke="var(--plan)"/></svg>`;
   document.getElementById('trend').innerHTML = s;
 }
@@ -2447,18 +2450,6 @@ document.addEventListener('keydown', ev => {
   if(ev.code === 'NumpadDecimal' || ev.key === '.'){ ev.preventDefault(); flowToggle(); }
   else if(ev.code === 'NumpadDivide' || ev.key === '/'){ ev.preventDefault(); logEvent('d'); }
   else if(ev.code === 'NumpadMultiply' || ev.key === '*'){ ev.preventDefault(); logEvent('w'); }
-});
-const addDate = document.getElementById('addDate'), addTime = document.getElementById('addTime'), addMins = document.getElementById('addMins'), addMsg = document.getElementById('addMsg');
-addDate.value = todayKey(); addDate.max = todayKey();
-document.getElementById('addForm').addEventListener('submit', ev => {
-  ev.preventDefault();
-  const m = Number(addMins.value);
-  if(!addDate.value || !addTime.value){ addMsg.textContent = 'Choose a date and a start time.'; return; }
-  if(!(m > 0) || m > 24*60){ addMsg.textContent = 'Enter a length between 1 and 1440 minutes.'; addMins.focus(); return; }
-  if(toMin(addTime.value) + m > 24*60){ addMsg.textContent = 'That block runs past midnight. Add the part after midnight on the next day.'; return; }
-  addBlockManually(addDate.value, addTime.value, m);
-  addMsg.textContent = `Added ${fmtDur(m*60)} of flow on ${prettyDate(addDate.value)} at ${fmt12(toMin(addTime.value))}.`;
-  if(addDate.value < addDays(viewEnd, -6) || addDate.value > viewEnd){ viewEnd = addDate.value > todayKey() ? todayKey() : addDays(addDate.value, 0); render(); }
 });
 setInterval(() => { if(isRunning()) renderFlow(); }, 1000);
 setInterval(() => { if(isRunning() && !popCtx){ render(); renderTrend(); } }, 20000);
@@ -3074,7 +3065,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.10';
+const APP_VERSION = '2026.12.14.11';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
