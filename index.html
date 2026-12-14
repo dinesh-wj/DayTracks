@@ -1296,6 +1296,7 @@ function segTag(name){
   if(/^focus$/.test(n)) return 'F';
   if(/medit/.test(n)) return 'M';
   if(/^(rest|break)$|^rest\b/.test(n)) return 'R';
+  if(/^rx$/.test(n)) return 'Rx';
   return k;
 }
 function planSegsSVG(plan, xs){
@@ -1821,7 +1822,7 @@ function kindColor(k){
   if(/focus|work|study|deep|guitar|music|piano|practi|code|coding|writ|learn|read/.test(n)) return '#5B6CF0';   // anything you do with focus
   if(/medit|breath|pray/.test(n)) return '#A15BDB';
   if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
-  if(/rest|break|nap|walk/.test(n)) return '#1FA898';
+  if(/rest|break|nap|walk|relax|^rx\b/.test(n)) return '#1FA898';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
   if(/sleep|wind|bed/.test(n)) return '#5A6488';
   if(/wake/.test(n)) return '#C9A227';
@@ -3076,7 +3077,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.15';
+const APP_VERSION = '2026.12.14.16';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3207,7 +3208,7 @@ let titleTimer = null; const baseTitle = document.title;
 // a fitting emoji for a milestone name
 function kindEmoji(name){
   const n = (name||'').toLowerCase();
-  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break/,'☕'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'☕'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
   const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
 }
 // A picture for the notification (Windows and Android show it as a large banner): milestone, start time,
