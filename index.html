@@ -576,6 +576,17 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .dpanel .dpdot{width:12px;height:12px;border-radius:4px;background:var(--c)}
 .dpanel #dpName{flex:1 1 180px;min-width:120px}
 .dpanel .dplen input{width:70px}
+
+.dedit{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;width:100%;min-width:0;max-width:100%;contain:inline-size}
+.dedit .dtrack{min-width:100%;height:138px}
+.dedit .dnow{position:absolute;top:48px;height:72px;width:0;border-left:2px dashed var(--accent);z-index:4;pointer-events:none}
+.dedit .dnow::before{content:'';position:absolute;top:-4px;left:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.dedit .dnowlbl{position:absolute;top:119px;margin-left:5px;font-size:11px;font-weight:700;color:#fff;background:var(--accent);padding:0 6px;border-radius:7px;line-height:15px;white-space:nowrap;z-index:4;pointer-events:none}
+.dedit .dnowlbl.flip{transform:translateX(-100%);margin-left:-5px}
+.dhead{flex-wrap:wrap;gap:8px}
+.dzoom{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.dzoom button{padding:3px 10px;font-size:14px;line-height:1.2}
+.dzoom #dzLbl{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:40px;text-align:center}
 </style>
 </head>
 <body>
@@ -1788,7 +1799,8 @@ function renderPlanSummary(){
   const legend = kinds.map(([k,m]) => { const st = ks[k];
     const perf = st ? `<span class="dkperf"><span class="kstack mini"><i class="ok" style="flex:${st.ok}"></i><i class="late" style="flex:${st.late}"></i><i class="miss" style="flex:${st.miss}"></i></span><strong>${pct(st.ok,st.n)}%</strong> on time${st.late ? ` · avg +${fmtLate(Math.round(st.lateSum/st.late))}` : ''}${st.miss ? ` · ${st.miss} missed` : ''}</span>` : '<span class="dkperf note">not logged yet</span>';
     return `<div class="dk" style="--c:${kindColor(k)}"><span class="dkdot"></span><span class="dkname">${esc(k)}</span><span class="dktime">${fmtHM(m)}</span><span class="dkpct">${Math.round(m/span*100)}%</span><span class="dkbar"><i style="width:${m/kinds[0][1]*100}%"></i></span>${perf}</div>`; }).join('');
-  el.innerHTML = `<div class="dhead"><strong>${fmt12(first)} – ${fmt12(last)}</strong><span class="note">${fmtHM(span)} · ${its.length} milestones · drag a block’s right edge to resize, drag it away to delete, click it to edit or add</span></div>
+  el.innerHTML = `<div class="dhead"><strong>${fmt12(first)} – ${fmt12(last)}</strong><span class="note">${fmtHM(span)} · ${its.length} milestones · drag a block’s right edge to resize, drag it away to delete, click it to edit or add</span>
+      <span class="dzoom" role="group" aria-label="Zoom the plan"><button type="button" data-dz="out" aria-label="Zoom out" title="Zoom out (Ctrl + wheel)">−</button><span id="dzLbl">${Math.round(dedZoom*100)}%</span><button type="button" data-dz="in" aria-label="Zoom in" title="Zoom in (Ctrl + wheel)">+</button><button type="button" data-dz="fit" title="Show the whole day">Fit</button></span></div>
     <div class="dedit" id="dedit"></div><div class="dhint" id="dhint" aria-live="polite"></div><div class="dpanel" id="dpanel"></div>
     <div class="dlegend"><div class="dlhead"><span></span><span>Kind</span><span style="text-align:right">Planned</span><span style="text-align:right">Share</span><span></span><span>Last 30 days</span></div>${legend}</div>`;
   drawDayEdit(sorted);
@@ -1800,7 +1812,7 @@ function renderPlanSummary(){
    Drag a block up or down, away from the strip: delete it. Click a block: rename it, change its length,
    add a new milestone at the clicked time, or delete it. */
 const isAnchor = it => /wind|sleep|bed/i.test(it.name || '');
-let dedSel = null, dedClickMin = null, dedScale = null, dedDrag = null;
+let dedSel = null, dedClickMin = null, dedScale = null, dedDrag = null, dedZoom = 1;
 function dedSorted(){ return [...draft.items].sort((a,b) => toMin(a.t) - toMin(b.t)); }
 function nextAnchor(its, i){ for(let j = i + 1; j < its.length; j++) if(isAnchor(its[j])) return j; return its.length; }
 const snap5 = m => Math.round(m/5)*5;
@@ -1825,7 +1837,7 @@ function deleteItems(src, i){
 function drawDayEdit(its, opts){
   opts = opts || {};
   const box = document.getElementById('dedit'); if(!box || its.length < 2) { if(box) box.innerHTML = ''; return; }
-  const W = box.clientWidth || 800;
+  const W = Math.round((box.clientWidth || 800) * dedZoom);
   const sc = opts.scale || (() => { const f = toMin(its[0].t), l = toMin(its[its.length-1].t); return {first: f, span: Math.max(1, l - f)}; })();
   if(!opts.scale) dedScale = sc;
   const X = m => (m - sc.first)/sc.span*W, pct = m => (m - sc.first)/sc.span*100;
@@ -1834,6 +1846,9 @@ function drawDayEdit(its, opts){
   const step = W/(sc.span/60) < 34 ? 2 : 1;
   for(let hr = Math.ceil(sc.first/60); hr*60 <= sc.first + sc.span; hr++){ const l = pct(hr*60);
     h += `<i class="dtick${hr % step ? ' minor' : ''}" style="left:${l}%"></i>`; if(hr % step === 0) h += `<span class="dhr" style="left:${l}%">${hourLbl(hr)}</span>`; }
+  // now
+  const nm = nowMin();
+  if(nm >= sc.first && nm <= sc.first + sc.span) h += `<i class="dnow" style="left:${pct(nm)}%"></i><span class="dnowlbl${X(nm) > W - 70 ? ' flip' : ''}" style="left:${pct(nm)}%">now ${fmt12(nm)}</span>`;
   // milestone names above, stacked on up to 3 rows so they don't overlap
   const ends = [-1e9, -1e9, -1e9];
   its.forEach(it => { const x = X(toMin(it.t)), nm = it.name || 'Unnamed', w = nm.length*6.7 + 8, flip = x + w > W;   // near the right edge: text sits left of its mark
@@ -1848,7 +1863,7 @@ function drawDayEdit(its, opts){
     h += `<div class="${cls.join(' ')}" data-id="${esc(its[i].id)}" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%;--c:${c}" title="${esc(its[i].name || 'Unnamed')} · ${fmt12(a)} – ${fmt12(b)} · ${fmtHM(b - a)}">`
       + `<b>${esc(tag)}</b>${resizable ? `<i class="dgrab" data-grab="${esc(its[i].id)}" style="width:${wpx < 24 ? 6 : 10}px" title="Drag to change the length"></i>` : '<i class="dlock" title="Wind down and Sleep stay where they are"></i>'}</div>`;
   }
-  box.innerHTML = `<div class="dtrack">${h}</div>`;
+  const keep = box.scrollLeft; box.innerHTML = `<div class="dtrack" style="width:${W}px">${h}</div>`; box.scrollLeft = keep;
   if(!opts.scale) drawDayPanel(its);
 }
 function drawDayPanel(its){
@@ -1875,7 +1890,7 @@ psum.addEventListener('pointerdown', ev => {
   const blk = ev.target.closest('.dblk'); if(!blk || ev.button > 0) return;
   ev.preventDefault();
   const its = dedSorted(), id = blk.dataset.id, i = its.findIndex(x => x.id === id);
-  const box = document.getElementById('dedit').getBoundingClientRect();
+  const box = document.querySelector('#dedit .dtrack').getBoundingClientRect();
   dedDrag = {id, i, its, x0: ev.clientX, y0: ev.clientY, box, mode: ev.target.closest('.dgrab') ? 'resize' : 'press', moved: false, res: null};
   if(dedDrag.mode === 'resize') dedDrag.len0 = toMin(its[i+1].t) - toMin(its[i].t);
   psum.setPointerCapture(ev.pointerId);
@@ -1910,6 +1925,19 @@ function dedEnd(ev, cancel){
     drawDayEdit(dedSorted()); const n = document.getElementById('dpName'); if(n) n.focus();
   } else drawDayEdit(dedSorted());
 }
+// zoom: − / + / Fit, or Ctrl + mouse wheel over the strip. Keeps the time under the pointer (or the centre) in place.
+function dedSetZoom(z, atClientX){
+  const box = document.getElementById('dedit'); if(!box) return;
+  z = Math.max(1, Math.min(8, z)); if(z === dedZoom) return;
+  const r = box.getBoundingClientRect(), ax = atClientX === undefined ? r.width/2 : atClientX - r.left;
+  const frac = (box.scrollLeft + ax) / Math.max(1, box.scrollWidth);
+  dedZoom = z; drawDayEdit(dedSorted());
+  box.scrollLeft = frac * box.scrollWidth - ax;
+  const l = document.getElementById('dzLbl'); if(l) l.textContent = Math.round(z*100) + '%';
+}
+psum.addEventListener('click', ev => { const b = ev.target.closest('[data-dz]'); if(!b) return;
+  if(b.dataset.dz === 'fit') dedSetZoom(1); else dedSetZoom(dedZoom * (b.dataset.dz === 'in' ? 1.5 : 1/1.5)); });
+psum.addEventListener('wheel', ev => { if(!ev.ctrlKey || !ev.target.closest('#dedit')) return; ev.preventDefault(); dedSetZoom(dedZoom * (ev.deltaY < 0 ? 1.25 : 0.8), ev.clientX); }, {passive: false});
 psum.addEventListener('pointerup', ev => dedEnd(ev, false));
 psum.addEventListener('pointercancel', ev => dedEnd(ev, true));
 psum.addEventListener('keydown', ev => { if(ev.key === 'Escape' && dedDrag) dedEnd(ev, true); });
@@ -3008,7 +3036,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.3';
+const APP_VERSION = '2026.12.14.4';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3383,7 +3411,7 @@ importFile.onchange = async ()=>{
 loadLocal();
 renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); renderLife(); statusDefault(); startSync();
 showView(location.hash.slice(1) || (()=>{ try{ return localStorage.getItem('daytracks.view'); }catch(e){ return null; } })() || 'flow', false);
-setInterval(()=>{ if(!popCtx) render(); }, 60000);
+setInterval(()=>{ if(!popCtx) render(); if(!dedDrag && draft && document.getElementById('dedit')) drawDayEdit(dedSorted(), {scale: dedScale}); }, 60000);
 // not signed in: rename Work → Focus on this device (signed in, it happens after the first sync instead)
 setTimeout(() => { if(!session && migrateFocus()){ renderPlan(); render(); } }, 4000);
 
