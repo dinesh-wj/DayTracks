@@ -550,6 +550,32 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .toast .tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#00D6C9,#4070FF,#FF2EAA);transform-origin:left}
 .toast.run .tbar{animation:tdrain 60s linear forwards}
 @keyframes tdrain{to{transform:scaleX(0)}}
+
+/* day editor */
+.dedit{position:relative;margin-top:6px;user-select:none;-webkit-user-select:none}
+.dedit .dtrack{position:relative;height:118px}
+.dedit .dname{position:absolute;font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap;line-height:14px;padding-left:3px;border-left:1px solid color-mix(in srgb,var(--ink) 30%,transparent)}
+.dedit .dname.sel{color:var(--accent)}
+.dedit .dname.flip{transform:translateX(-100%);padding:0 3px 0 0;border-left:0;border-right:1px solid color-mix(in srgb,var(--ink) 30%,transparent)}
+.dedit .dtick{position:absolute;top:50px;height:52px;width:1px;background:var(--line);opacity:.9}
+.dedit .dtick.minor{opacity:.45}
+.dedit .dhr{position:absolute;top:102px;transform:translateX(-50%);font-family:var(--mono);font-size:11px;color:var(--muted)}
+.dedit .dblk{position:absolute;top:54px;height:40px;background:var(--c);border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.18);cursor:pointer;touch-action:none;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:filter .12s,transform .12s,opacity .12s;border-left:1px solid var(--surface)}
+.dedit .dblk b{font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.dedit .dblk:hover{filter:brightness(1.15)}
+.dedit .dblk.sel{box-shadow:0 0 0 2px var(--ink),0 6px 16px -6px rgba(0,0,0,.5);z-index:2}
+.dedit .dblk.active{filter:brightness(1.2);z-index:3}
+.dedit .dblk.deleting{opacity:.35;transform:translateY(-6px);background:var(--miss)}
+.dedit .dgrab{position:absolute;right:0;top:0;bottom:0;cursor:ew-resize;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35));border-radius:0 6px 6px 0}
+.dedit .dgrab:hover{background:rgba(255,255,255,.55)}
+.dedit .dlock{position:absolute;right:2px;top:3px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
+.dhint{min-height:20px;font-size:13px;color:var(--muted);margin-top:2px}
+.dhint .dwarn{color:var(--miss);font-weight:600}
+.dpanel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;margin:4px 0 10px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.dpanel[hidden]{display:none}
+.dpanel .dpdot{width:12px;height:12px;border-radius:4px;background:var(--c)}
+.dpanel #dpName{flex:1 1 180px;min-width:120px}
+.dpanel .dplen input{width:70px}
 </style>
 </head>
 <body>
@@ -602,20 +628,6 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
   <div class="fsub" data-fsub="dashboard">
   <div class="stats" id="stats"></div>
 
-  <section class="planbox" id="insBox" aria-labelledby="insTitle">
-    <div class="planhead">
-      <h2 id="insTitle">Milestone insights</h2>
-      <select id="insRange" class="tplpick" aria-label="Insights range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
-    </div>
-    <div class="stats" id="insTiles"></div>
-    <h3 class="rech">Each day, on track</h3>
-    <div id="insDays"></div>
-    <div class="insgrid">
-      <div><h3 class="rech">By milestone</h3><div class="kstats" id="insKinds"></div><div class="legend kleg"><span><span class="sw" style="background:var(--ok)"></span>On time</span><span><span class="sw" style="background:var(--late)"></span>Late</span><span><span class="sw" style="background:var(--miss)"></span>Missed</span></div></div>
-      <div><h3 class="rech">By weekday</h3><div id="insWeek"></div><h3 class="rech">By time of day</h3><div class="kstats" id="insHours"></div></div>
-    </div>
-  </section>
-
   <section class="planbox" aria-labelledby="trendTitle">
     <div class="planhead">
       <h2 id="trendTitle">Flow trend</h2>
@@ -629,6 +641,20 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
       </select>
     </div>
     <div id="trend"></div>
+  </section>
+
+  <section class="planbox" id="insBox" aria-labelledby="insTitle">
+    <div class="planhead">
+      <h2 id="insTitle">Milestone insights</h2>
+      <select id="insRange" class="tplpick" aria-label="Insights range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select>
+    </div>
+    <div class="stats" id="insTiles"></div>
+    <h3 class="rech">Each day, on track</h3>
+    <div id="insDays"></div>
+    <div class="insgrid">
+      <div><h3 class="rech">By milestone</h3><div class="kstats" id="insKinds"></div><div class="legend kleg"><span><span class="sw" style="background:var(--ok)"></span>On time</span><span><span class="sw" style="background:var(--late)"></span>Late</span><span><span class="sw" style="background:var(--miss)"></span>Missed</span></div></div>
+      <div><h3 class="rech">By weekday</h3><div id="insWeek"></div><h3 class="rech">By time of day</h3><div class="kstats" id="insHours"></div></div>
+    </div>
   </section>
 
   </div>
@@ -1757,18 +1783,159 @@ function renderPlanSummary(){
   const by = {}, segs = [];
   sorted.forEach((it, i) => { if(i === sorted.length - 1) return; const k = kindOf(it.name), m = toMin(sorted[i+1].t) - toMin(it.t);
     by[k] = (by[k] || 0) + m; segs.push({it, k, m}); });
-  // the day as one strip: every block in order, width by length
-  const strip = segs.map(sg => `<span class="dseg" style="flex:${sg.m} 1 0;--c:${kindColor(sg.k)}" title="${esc(sg.it.name || 'Unnamed')} · ${fmt12(toMin(sg.it.t))} · ${fmtHM(sg.m)}"></span>`).join('');
-  const hours = []; for(let h = Math.ceil(first/60); h*60 <= last; h += (span > 600 ? 3 : 2)) hours.push(`<span style="left:${(h*60-first)/span*100}%">${hourLbl(h)}</span>`);
   const kinds = Object.entries(by).sort((a,b) => b[1] - a[1]);
   const ks = kindStats(30);
   const legend = kinds.map(([k,m]) => { const st = ks[k];
     const perf = st ? `<span class="dkperf"><span class="kstack mini"><i class="ok" style="flex:${st.ok}"></i><i class="late" style="flex:${st.late}"></i><i class="miss" style="flex:${st.miss}"></i></span><strong>${pct(st.ok,st.n)}%</strong> on time${st.late ? ` · avg +${fmtLate(Math.round(st.lateSum/st.late))}` : ''}${st.miss ? ` · ${st.miss} missed` : ''}</span>` : '<span class="dkperf note">not logged yet</span>';
     return `<div class="dk" style="--c:${kindColor(k)}"><span class="dkdot"></span><span class="dkname">${esc(k)}</span><span class="dktime">${fmtHM(m)}</span><span class="dkpct">${Math.round(m/span*100)}%</span><span class="dkbar"><i style="width:${m/kinds[0][1]*100}%"></i></span>${perf}</div>`; }).join('');
-  el.innerHTML = `<div class="dhead"><strong>${fmt12(first)} – ${fmt12(last)}</strong><span class="note">${fmtHM(span)} · ${its.length} milestones</span></div>
-    <div class="dstrip">${strip}</div><div class="dhours">${hours.join('')}</div>
+  el.innerHTML = `<div class="dhead"><strong>${fmt12(first)} – ${fmt12(last)}</strong><span class="note">${fmtHM(span)} · ${its.length} milestones · drag a block’s right edge to resize, drag it away to delete, click it to edit or add</span></div>
+    <div class="dedit" id="dedit"></div><div class="dhint" id="dhint" aria-live="polite"></div><div class="dpanel" id="dpanel"></div>
     <div class="dlegend"><div class="dlhead"><span></span><span>Kind</span><span style="text-align:right">Planned</span><span style="text-align:right">Share</span><span></span><span>Last 30 days</span></div>${legend}</div>`;
+  drawDayEdit(sorted);
 }
+/* ---------- day editor: the template's day as an editable strip ----------
+   Drag a block's right edge: change its length. Later blocks move with it ("Push later milestones" on)
+   or only the next block gives or takes the time (off). Wind down and Sleep never move: blocks pushed
+   up against Wind down are removed, and pulling back gives the extra time to the block before Wind down.
+   Drag a block up or down, away from the strip: delete it. Click a block: rename it, change its length,
+   add a new milestone at the clicked time, or delete it. */
+const isAnchor = it => /wind|sleep|bed/i.test(it.name || '');
+let dedSel = null, dedClickMin = null, dedScale = null, dedDrag = null;
+function dedSorted(){ return [...draft.items].sort((a,b) => toMin(a.t) - toMin(b.t)); }
+function nextAnchor(its, i){ for(let j = i + 1; j < its.length; j++) if(isAnchor(its[j])) return j; return its.length; }
+const snap5 = m => Math.round(m/5)*5;
+// new list with block i made newLen long; returns {items, removed, len}
+function resizeItems(src, i, newLen){
+  const its = src.map(x => ({...x})), A = nextAnchor(its, i), cur = toMin(its[i+1].t) - toMin(its[i].t), st = toMin(its[i].t);
+  const limit = A < its.length ? toMin(its[A].t) : 1439;
+  newLen = Math.max(5, newLen);
+  if(!pushOn()){ const nextEnd = i + 2 < its.length ? toMin(its[i+2].t) : limit; newLen = Math.min(newLen, nextEnd - st - 5); setT(its[i+1], st + newLen); return {items: its, removed: [], len: newLen}; }
+  newLen = Math.min(newLen, limit - st);
+  const d = newLen - cur, removed = [];
+  for(let k = i + 1; k < A; k++) its[k].t = toHHMM(toMin(its[k].t) + d);
+  const out = its.filter((x, k) => { if(k > i && k < A && toMin(x.t) >= limit){ removed.push(x); return false; } return true; });
+  return {items: out, removed, len: newLen};
+}
+function deleteItems(src, i){
+  const its = src.map(x => ({...x})), len = i < its.length - 1 ? toMin(its[i+1].t) - toMin(its[i].t) : 0;
+  if(pushOn() && i > 0 && len){ const A = nextAnchor(its, i); for(let k = i + 1; k < A; k++) its[k].t = toHHMM(toMin(its[k].t) - len); }
+  else if(pushOn() && i === 0 && len){ /* first block: the next one simply starts the day */ }
+  its.splice(i, 1); return its;
+}
+function drawDayEdit(its, opts){
+  opts = opts || {};
+  const box = document.getElementById('dedit'); if(!box || its.length < 2) { if(box) box.innerHTML = ''; return; }
+  const W = box.clientWidth || 800;
+  const sc = opts.scale || (() => { const f = toMin(its[0].t), l = toMin(its[its.length-1].t); return {first: f, span: Math.max(1, l - f)}; })();
+  if(!opts.scale) dedScale = sc;
+  const X = m => (m - sc.first)/sc.span*W, pct = m => (m - sc.first)/sc.span*100;
+  let h = '';
+  // hour marks
+  const step = W/(sc.span/60) < 34 ? 2 : 1;
+  for(let hr = Math.ceil(sc.first/60); hr*60 <= sc.first + sc.span; hr++){ const l = pct(hr*60);
+    h += `<i class="dtick${hr % step ? ' minor' : ''}" style="left:${l}%"></i>`; if(hr % step === 0) h += `<span class="dhr" style="left:${l}%">${hourLbl(hr)}</span>`; }
+  // milestone names above, stacked on up to 3 rows so they don't overlap
+  const ends = [-1e9, -1e9, -1e9];
+  its.forEach(it => { const x = X(toMin(it.t)), nm = it.name || 'Unnamed', w = nm.length*6.7 + 8, flip = x + w > W;   // near the right edge: text sits left of its mark
+    const lx = flip ? x - w : x, row = ends.findIndex(e => e < lx - 2); if(row < 0) return; ends[row] = flip ? x + 2 : x + w;
+    h += `<span class="dname${it.id === dedSel ? ' sel' : ''}${flip ? ' flip' : ''}" style="left:${pct(toMin(it.t))}%;top:${(2 - row)*16}px">${esc(nm)}</span>`; });
+  // the blocks
+  for(let i = 0; i < its.length - 1; i++){
+    const a = toMin(its[i].t), b = toMin(its[i+1].t), wpx = X(b) - X(a), c = kindColor(kindOf(its[i].name));
+    let tag = segTag(its[i].name); if(tag.length*6.3 + 8 > wpx) tag = tag.charAt(0).toUpperCase(); if(tag.length*6.3 + 6 > wpx) tag = '';
+    const cls = ['dblk']; if(its[i].id === dedSel) cls.push('sel'); if(opts.del === its[i].id) cls.push('deleting'); if(opts.active === its[i].id) cls.push('active');
+    const resizable = !isAnchor(its[i+1]);
+    h += `<div class="${cls.join(' ')}" data-id="${esc(its[i].id)}" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%;--c:${c}" title="${esc(its[i].name || 'Unnamed')} · ${fmt12(a)} – ${fmt12(b)} · ${fmtHM(b - a)}">`
+      + `<b>${esc(tag)}</b>${resizable ? `<i class="dgrab" data-grab="${esc(its[i].id)}" style="width:${wpx < 24 ? 6 : 10}px" title="Drag to change the length"></i>` : '<i class="dlock" title="Wind down and Sleep stay where they are"></i>'}</div>`;
+  }
+  box.innerHTML = `<div class="dtrack">${h}</div>`;
+  if(!opts.scale) drawDayPanel(its);
+}
+function drawDayPanel(its){
+  const el = document.getElementById('dpanel'); if(!el) return;
+  const i = its.findIndex(x => x.id === dedSel);
+  if(i < 0){ el.innerHTML = ''; el.hidden = true; return; }
+  const it = its[i], len = i < its.length - 1 ? toMin(its[i+1].t) - toMin(it.t) : null;
+  const canAdd = dedClickMin !== null && len !== null && dedClickMin > toMin(it.t) && dedClickMin < toMin(its[i+1].t);
+  el.hidden = false;
+  el.innerHTML = `<span class="dpdot" style="--c:${kindColor(kindOf(it.name))}"></span>
+    <input type="text" id="dpName" value="${esc(it.name)}" aria-label="Milestone name" placeholder="Milestone name">
+    <span class="note">${fmt12(toMin(it.t))}</span>
+    ${len !== null && !isAnchor(its[i+1]) ? `<label class="dplen"><input type="number" id="dpLen" min="5" max="720" step="5" value="${len}" aria-label="Length in minutes"> min</label>` : len !== null ? `<span class="note">${fmtHM(len)} · ends at ${esc(its[i+1].name)}</span>` : '<span class="note">end of day</span>'}
+    ${canAdd ? `<button class="primary" data-dp="add">＋ Add milestone at ${fmt12(dedClickMin)}</button>` : ''}
+    <button data-dp="del" class="b-miss">Delete</button><button data-dp="close" aria-label="Close">✕</button>`;
+}
+function dedCommit(items, selId){
+  const n = draft.name; draft.items = items; if(selId !== undefined) dedSel = selId;
+  renderPlan(); draft.name = n; document.getElementById('tplName').value = n; markDirty();
+  document.getElementById('planWarn').textContent = planWarn; planWarn = '';
+}
+const psum = document.getElementById('planSummary');
+psum.addEventListener('pointerdown', ev => {
+  const blk = ev.target.closest('.dblk'); if(!blk || ev.button > 0) return;
+  ev.preventDefault();
+  const its = dedSorted(), id = blk.dataset.id, i = its.findIndex(x => x.id === id);
+  const box = document.getElementById('dedit').getBoundingClientRect();
+  dedDrag = {id, i, its, x0: ev.clientX, y0: ev.clientY, box, mode: ev.target.closest('.dgrab') ? 'resize' : 'press', moved: false, res: null};
+  if(dedDrag.mode === 'resize') dedDrag.len0 = toMin(its[i+1].t) - toMin(its[i].t);
+  psum.setPointerCapture(ev.pointerId);
+});
+psum.addEventListener('pointermove', ev => {
+  const d = dedDrag; if(!d) return;
+  const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0; if(Math.abs(dx) > 3 || Math.abs(dy) > 3) d.moved = true;
+  const hint = document.getElementById('dhint');
+  if(d.mode === 'resize'){
+    const perPx = dedScale.span / d.box.width, want = snap5(d.len0 + dx*perPx);
+    d.res = resizeItems(d.its, d.i, want);
+    drawDayEdit(d.res.items, {scale: dedScale, active: d.id});
+    const it = d.its[d.i], A = nextAnchor(d.its, d.i);
+    hint.innerHTML = `<strong>${esc(it.name)}</strong>: ${fmtHM(d.res.len)} (${d.res.len >= d.len0 ? '+' : '−'}${fmtHM(Math.abs(d.res.len - d.len0))})`
+      + (d.res.removed.length ? ` · <span class="dwarn">removes ${d.res.removed.map(x => esc(x.name)).join(', ')}</span> to keep ${esc(d.its[A] ? d.its[A].name : 'the end of the day')} at ${d.its[A] ? fmt12(toMin(d.its[A].t)) : ''}` : '')
+      + ' · release to apply';
+  } else {
+    d.away = Math.abs(dy) > 38;
+    drawDayEdit(d.its, {scale: dedScale, del: d.away ? d.id : null, active: d.id});
+    hint.innerHTML = d.away ? `<span class="dwarn">Release to delete <strong>${esc(d.its[d.i].name)}</strong></span>` : (d.moved ? 'Drag up or down, away from the strip, to delete' : '');
+  }
+});
+function dedEnd(ev, cancel){
+  const d = dedDrag; if(!d) return; dedDrag = null;
+  try{ psum.releasePointerCapture(ev.pointerId); }catch(e){}
+  document.getElementById('dhint').textContent = '';
+  if(cancel){ drawDayEdit(dedSorted()); return; }
+  if(d.mode === 'resize'){ if(d.res && d.res.len !== d.len0) dedCommit(d.res.items, d.id); else { dedSel = d.id; drawDayEdit(dedSorted()); } return; }
+  if(d.away){ dedCommit(deleteItems(d.its, d.i), null); return; }
+  if(!d.moved){ // a click: select it, and remember where, for "Add milestone here"
+    dedSel = d.id; dedClickMin = snap5(dedScale.first + (ev.clientX - d.box.left)/d.box.width*dedScale.span);
+    drawDayEdit(dedSorted()); const n = document.getElementById('dpName'); if(n) n.focus();
+  } else drawDayEdit(dedSorted());
+}
+psum.addEventListener('pointerup', ev => dedEnd(ev, false));
+psum.addEventListener('pointercancel', ev => dedEnd(ev, true));
+psum.addEventListener('keydown', ev => { if(ev.key === 'Escape' && dedDrag) dedEnd(ev, true); });
+psum.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-dp]'); if(!b) return;
+  const its = dedSorted(), i = its.findIndex(x => x.id === dedSel); if(i < 0) return;
+  if(b.dataset.dp === 'close'){ dedSel = null; dedClickMin = null; drawDayEdit(its); return; }
+  if(b.dataset.dp === 'del'){ dedCommit(deleteItems(its, i), null); return; }
+  if(b.dataset.dp === 'add'){ // split this block at the clicked time; nothing else moves
+    const nw = {id: newId('m'), t: toHHMM(dedClickMin), name: 'New milestone'}; const out = its.map(x => ({...x})); out.splice(i + 1, 0, nw);
+    dedClickMin = null; dedCommit(out, nw.id); const n = document.getElementById('dpName'); if(n){ n.focus(); n.select(); } }
+});
+psum.addEventListener('input', ev => {
+  if(ev.target.id !== 'dpName') return; const it = draft.items.find(x => x.id === dedSel); if(!it) return;
+  it.name = ev.target.value; const row = document.getElementById('pn-' + it.id); if(row) row.value = it.name;
+  drawDayEdit(dedSorted(), {scale: dedScale}); markDirty();
+});
+psum.addEventListener('change', ev => {
+  if(ev.target.id === 'dpName'){ renderPlanSummary(); return; }
+  if(ev.target.id !== 'dpLen') return; const its = dedSorted(), i = its.findIndex(x => x.id === dedSel); if(i < 0) return;
+  const v = Math.round(+ev.target.value); if(!(v >= 5)) return;
+  const r = resizeItems(its, i, v); dedCommit(r.items, dedSel);
+  if(r.removed.length) document.getElementById('planWarn').textContent = `Removed ${r.removed.map(x => x.name).join(', ')} to keep ${its[nextAnchor(its, i)] ? its[nextAnchor(its, i)].name : 'the end of the day'} where it is.`;
+});
+psum.addEventListener('keydown', ev => { if(ev.key === 'Enter' && (ev.target.id === 'dpName' || ev.target.id === 'dpLen')){ ev.preventDefault(); ev.target.blur(); } });
+try{ let lastW = 0; new ResizeObserver(() => { const w = psum.clientWidth; if(w && w !== lastW && !dedDrag && draft && document.getElementById('dedit')){ lastW = w; drawDayEdit(dedSorted()); } }).observe(psum); }catch(e){}
 document.getElementById('addItem').onclick = ()=>{
   const last = draft.items.length ? toMin(draft.items[draft.items.length-1].t || '21:00') : 330;
   draft.items.push({id:newId('m'), t: toHHMM(Math.min(last+30, 1439)), name:''});
@@ -2841,7 +3008,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.2';
+const APP_VERSION = '2026.12.14.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
