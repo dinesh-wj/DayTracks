@@ -588,14 +588,12 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .dzoom #dzLbl{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:40px;text-align:center}
 
 /* the current-time line, stronger in both timelines */
-:root{--now:#FF3D71}
-.nowline{filter:drop-shadow(0 0 4px var(--now))}
-.nowdot{animation:nowpulse 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes nowpulse{50%{transform:scale(1.25)}}
-@media (prefers-reduced-motion:reduce){.nowdot{animation:none}}
-.dedit .dnow{border-left:0;width:3px;margin-left:-1.5px;top:44px;height:76px;background:var(--now);border-radius:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--now) 22%,transparent),0 0 10px var(--now)}
-.dedit .dnow::before{top:-5px;left:-3.5px;width:10px;height:10px;background:var(--now);box-shadow:0 0 0 3px color-mix(in srgb,var(--now) 30%,transparent)}
-.dedit .dnowlbl{background:var(--now);color:#fff;font-weight:800;box-shadow:0 2px 8px -2px var(--now)}
+:root{--now:#C9506B}
+:root[data-theme="dark"]{--now:#E07A90}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--now:#E07A90} }
+.dedit .dnow{border-left:0;width:2px;margin-left:-1px;top:46px;height:74px;background:var(--now);opacity:.9;border-radius:1px}
+.dedit .dnow::before{top:-4px;left:-3px;width:8px;height:8px;background:var(--now)}
+.dedit .dnowlbl{background:var(--now);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -1328,9 +1326,9 @@ function rowSVG(k, xs, t0, t1){
     const toBedM = bedM !== null && bedM > nm && (!next || next.id !== bedIt.id) ? bedM - nm : null;
     const tipTxt = next ? `${next.name} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today';
     // now: a soft glow band with a solid bright line through it
-    s += `<line x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="9" stroke-opacity=".16" stroke-linecap="round"/>`;
-    s += `<line class="nowline" x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="2.5" stroke-linecap="round"/>`;
-    s += `<circle cx="${x}" cy="18" r="9" fill="var(--now)" fill-opacity=".22"/><circle class="nowdot" cx="${x}" cy="18" r="5" fill="var(--now)" stroke="var(--surface)" stroke-width="2"/>`;
+    s += `<line x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="6" stroke-opacity=".08" stroke-linecap="round"/>`;
+    s += `<line class="nowline" x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="2" stroke-opacity=".85" stroke-linecap="round"/>`;
+    s += `<circle class="nowdot" cx="${x}" cy="18" r="4" fill="var(--now)" stroke="var(--surface)" stroke-width="2"/>`;
     // two pills: time to the next milestone, and time left until Wind down. Sized after render (layoutNowPills).
     const pill = (cls, big, rest, tip) => `<g class="npill ${cls}"><title>${esc(tip)}</title><rect y="6" height="24" rx="12"/><text y="22.5"><tspan class="nb">${esc(big)}</tspan><tspan class="nr">${esc(rest)}</tspan></text></g>`;
     s += `<g class="nowpills" data-x="${x}" data-max="${W - R}">`;
@@ -3047,7 +3045,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.5';
+const APP_VERSION = '2026.12.14.6';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
