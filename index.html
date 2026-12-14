@@ -721,8 +721,8 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <p class="note">The default plan is used on any day you haven't picked a template for. To pick one, use the menu beside a day's date. Past days keep the plan they had when you logged them. <span id="planDirty"></span></p>
     <details class="addflow" id="pasteBox">
       <summary>Paste a list of milestones</summary>
-      <p class="note">One per line: a start time, then the name. 24-hour (<code>06:30 Work 1</code>) or AM/PM (<code>6:30 AM Work 1</code>) both work. This replaces the milestones in the template you’re editing; check them below, then press Save template.</p>
-      <textarea id="pasteText" rows="8" placeholder="06:30 Work 1&#10;07:30 Meditation&#10;07:40 Rest"></textarea>
+      <p class="note">One per line: a start time, then the name. 24-hour (<code>06:30 Focus 1</code>) or AM/PM (<code>6:30 AM Focus 1</code>) both work. This replaces the milestones in the template you’re editing; check them below, then press Save template.</p>
+      <textarea id="pasteText" rows="8" placeholder="06:30 Focus 1&#10;07:30 Meditation&#10;07:40 Rest"></textarea>
       <div class="nav"><button id="pasteApply" class="primary">Use this list</button><span class="note" id="pasteMsg" aria-live="polite"></span></div>
     </details>
     <div class="planbar">
@@ -909,8 +909,8 @@ const ROW_H = 180, PLAN_Y = 42, MISS_Y = 104;   // missed lane sits low enough t
 const LS_KEY = 'daytracks.v1';
 
 const DEFAULT_PLAN = [
-  ['04:30','Wake up'],['04:45','Work block 1'],['05:45','Yoga'],['06:30','Meditation'],
-  ['07:00','Work block 2'],['08:00','Breakfast'],['09:00','Deep work'],['12:30','Lunch'],
+  ['04:30','Wake up'],['04:45','Focus 1'],['05:45','Yoga'],['06:30','Meditation'],
+  ['07:00','Focus 2'],['08:00','Breakfast'],['09:00','Deep focus'],['12:30','Lunch'],
   ['13:30','Afternoon work'],['17:00','Walk / exercise'],['18:30','Dinner'],
   ['19:30','Family & reading'],['21:00','Wind down'],['21:30','Sleep']
 ].map((p,i)=>({id:'m'+(i+1), t:p[0], name:p[1]}));
@@ -957,6 +957,7 @@ function loadLocal(){
       const v = JSON.parse(raw);
       if(v && Array.isArray(v.templates) && v.templates.length){ state.templates = v.templates; state.defaultTpl = v.defaultTpl || v.templates[0].id; state.tplU = v.tplU || 0; }
       if(v && v.sleepTarget) state.sleepTarget = v.sleepTarget;
+      if(v && v.focusV) state.focusV = v.focusV;
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
       if(v && v.live) state.live = v.live;
@@ -985,7 +986,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -1005,12 +1006,23 @@ async function flush(){
   }finally{ syncing = false; statusDefault(); if(pending.size && !syncErr) setTimeout(flush, 500); }
 }
 
+// One-time rename: "Work 1" → "Focus 1" (and "Work block 2" → "Focus 2", "Deep work" → "Deep focus")
+// in every template and in the plans of today and later days. Past days keep their names; they count as Focus anyway.
+function migrateFocus(){
+  if(state.focusV) return false;
+  const ren = n => (n || '').replace(/^work(?:\s*block)?(\s*\d+)?$/i, (m, d) => 'Focus' + (d || '')).replace(/^deep work$/i, 'Deep focus');
+  const fix = items => { let ch = false; const out = (items || []).map(it => { const nn = ren(it.name); if(nn !== it.name){ ch = true; return {...it, name: nn}; } return it; }); return [out, ch]; };
+  state.templates.forEach(t => { t.items = fix(t.items)[0]; });
+  const tk = todayKey();
+  Object.keys(state.days).forEach(k => { const d = state.days[k]; if(k < tk || !d || !Array.isArray(d.plan)) return; const [np, ch] = fix(d.plan); if(ch){ d.plan = np; saveDoc('d-' + k, d); } });
+  state.focusV = 1; saveDoc('templates'); return true;
+}
 function applyRemote(key, body){
   if(!body || pending.has(key)) return false;
   if(key === 'templates'){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
-    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; return true;
+    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; return true;
   }
   if(key === 'life'){
     if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
@@ -1037,6 +1049,7 @@ async function pull(){
   const remote = new Set();
   let changed = false;
   data.forEach(r => { remote.add(r.key); if(applyRemote(r.key, r.body)) changed = true; });
+  if(migrateFocus()) changed = true;
   // Anything on this device that's newer than (or missing from) the server gets pushed up.
   const byKey = Object.fromEntries(data.map(r => [r.key, r.body]));
   // Data saved by the older single-plan version becomes the Default template.
@@ -1226,7 +1239,7 @@ function rulerSVG(xs, t0, t1){
 function segTag(name){
   const k = kindOf(name), n = k.toLowerCase();
   if(/workout|gym|exercise/.test(n)) return k;
-  if(/^(work|focus|study|deep)/.test(n)) return 'W';
+  if(/^focus$/.test(n)) return 'F';
   if(/medit/.test(n)) return 'M';
   if(/^(rest|break)$|^rest\b/.test(n)) return 'R';
   return k;
@@ -1719,15 +1732,16 @@ planList.addEventListener('drop', ev => {
   const from = dragFrom; dragFrom = null; moveItem(from, to);
 });
 planList.addEventListener('dragend', () => { dragFrom = null; planList.querySelectorAll('.prow').forEach(r => { r.draggable = false; r.classList.remove('dragging','drop-before','drop-after'); }); });
-// summary: span of the day and time per kind of milestone ("Work 1", "Work 2" → Work)
+// summary: span of the day and time per kind of milestone ("Focus 1", "Focus 2" → Focus)
 try{ const pm = localStorage.getItem('daytracks.push'); if(pm) document.getElementById('pushMode').checked = pm === 'on'; }catch(e){}
 document.getElementById('pushMode').addEventListener('change', ev => { try{ localStorage.setItem('daytracks.push', ev.target.checked ? 'on' : 'off'); }catch(e){} });
 // Colour per kind of milestone, so the same kind looks the same everywhere in the editor.
-function kindOf(name){ return (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; }
+// "Focus 3" → Focus. Older days named these blocks "Work", so they count as Focus too.
+function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^work( block)?$/i.test(k) ? 'Focus' : k; }
 function kindColor(k){
   const n = k.toLowerCase();
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
-  if(/work|study|focus|deep/.test(n)) return '#5B6CF0';
+  if(/focus|work|study|deep|guitar|music|piano|practi|code|coding|writ|learn|read/.test(n)) return '#5B6CF0';   // anything you do with focus
   if(/medit|breath|pray/.test(n)) return '#A15BDB';
   if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
   if(/rest|break|nap|walk/.test(n)) return '#1FA898';
@@ -2827,7 +2841,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.1';
+const APP_VERSION = '2026.12.14.2';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -2936,7 +2950,7 @@ let titleTimer = null; const baseTitle = document.title;
 // a fitting emoji for a milestone name
 function kindEmoji(name){
   const n = (name||'').toLowerCase();
-  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break/,'☕'],[/read/,'📖'],[/walk/,'🚶'],[/work|focus|study/,'💼']];
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break/,'☕'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
   const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
 }
 // A picture for the notification (Windows and Android show it as a large banner): milestone, start time,
@@ -3024,7 +3038,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) check
 document.addEventListener('visibilitychange', syncAlertBtn);
 
 /* ---------- milestone insights (from what you logged) ---------- */
-// Every logged milestone, over the last `days` days up to today, with its kind ("Work 3" → Work).
+// Every logged milestone, over the last `days` days up to today, with its kind ("Focus 3" → Focus).
 function loggedEvents(days){
   const tk = todayKey(), from = addDays(tk, -(days-1)), out = [];
   Object.keys(state.days).filter(k => k >= from && k <= tk).forEach(k => {
@@ -3203,6 +3217,8 @@ loadLocal();
 renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); renderLife(); statusDefault(); startSync();
 showView(location.hash.slice(1) || (()=>{ try{ return localStorage.getItem('daytracks.view'); }catch(e){ return null; } })() || 'flow', false);
 setInterval(()=>{ if(!popCtx) render(); }, 60000);
+// not signed in: rename Work → Focus on this device (signed in, it happens after the first sync instead)
+setTimeout(() => { if(!session && migrateFocus()){ renderPlan(); render(); } }, 4000);
 
 })();
 </script>
