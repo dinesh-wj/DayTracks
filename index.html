@@ -2246,12 +2246,10 @@ function flowBandSVG(k, xs, t0, t1){
     s += `<line x1="${x}" y1="${FLOW_Y-4}" x2="${x}" y2="${FLOW_Y+FLOW_H+4}" stroke="${c}" stroke-width="2.4" stroke-linecap="round" pointer-events="none"/>`;
     s += `<circle cx="${x}" cy="${FLOW_Y-5}" r="2.6" fill="${c}" pointer-events="none"><title>${e.k==='d'?'Distraction':'Win'} at ${fmtClock(e.t)}</title></circle>`;
   });
-  // total flow for the day, as a label just after the last block (or before the first if there's no room)
+  // total flow for the day, in the lane's left corner
   if(blocks.length){
-    const tot = blocks.reduce((a, f) => a + f.dur, 0), lbl = 'Total ' + fmtDur(tot), lw = lbl.length*6.4 + 16;
-    const endX = Math.max(...blocks.map(f => xs((f.s+f.dur)/60))), startX = Math.min(...blocks.map(f => xs(f.s/60)));
-    const lx = endX + 8 + lw <= xs(t1) ? endX + 8 : (startX - 8 - lw >= x0 ? startX - 8 - lw : null);
-    if(lx !== null) s += `<g class="ftotal" pointer-events="none"><title>${esc(fmtDur(tot))} of flow on this day</title><rect x="${lx}" y="${FLOW_Y}" width="${lw}" height="${FLOW_H}" rx="${FLOW_H/2}" fill="var(--flow)" fill-opacity=".14" stroke="var(--flow)" stroke-opacity=".5"/><text x="${lx + lw/2}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--flow)">${esc(lbl)}</text></g>`;
+    const tot = blocks.reduce((a, f) => a + f.dur, 0), lbl = fmtDur(tot), lw = lbl.length*6.4 + 16, lx = x0 + 4;
+    s += `<g class="ftotal" pointer-events="none"><title>${esc(lbl)} of flow on this day</title><rect x="${lx}" y="${FLOW_Y}" width="${lw}" height="${FLOW_H}" rx="${FLOW_H/2}" fill="var(--flow)" fill-opacity=".14" stroke="var(--flow)" stroke-opacity=".5"/><text x="${lx + lw/2}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--flow)">${esc(lbl)}</text></g>`;
   }
   return s;
 }
@@ -3071,7 +3069,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.13';
+const APP_VERSION = '2026.12.14.14';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
