@@ -1221,6 +1221,33 @@ function rulerSVG(xs, t0, t1){
   return s + '</svg>';
 }
 
+// Each stretch of the plan line, from one milestone to the next, takes the colour of that task,
+// with a short tag on it: W for work, M for meditation, R for rest, the full name for the rest (Lunch, Workout…).
+function segTag(name){
+  const k = kindOf(name), n = k.toLowerCase();
+  if(/workout|gym|exercise/.test(n)) return k;
+  if(/^(work|focus|study|deep)/.test(n)) return 'W';
+  if(/medit/.test(n)) return 'M';
+  if(/^(rest|break)$|^rest\b/.test(n)) return 'R';
+  return k;
+}
+function planSegsSVG(plan, xs){
+  const its = [...plan].sort((a,b) => toMin(a.t) - toMin(b.t)); let s = '';
+  for(let i = 0; i < its.length - 1; i++){
+    const a = xs(toMin(its[i].t)), b = xs(toMin(its[i+1].t)); if(b - a < 2) continue;
+    const c = kindColor(kindOf(its[i].name));
+    s += `<line x1="${a}" y1="${PLAN_Y}" x2="${b}" y2="${PLAN_Y}" stroke="${c}" stroke-width="5" stroke-opacity=".9"><title>${esc(its[i].name)} · ${fmt12(toMin(its[i].t))} – ${fmt12(toMin(its[i+1].t))}</title></line>`;
+    // tag: full text if it fits between the two dots, else its first letter, else nothing
+    const room = b - a - 16; let t = segTag(its[i].name);
+    const wOf = x => x.length*6.3 + 10;
+    if(wOf(t) > room) t = t.charAt(0).toUpperCase();
+    if(wOf(t) > room || room < 14) continue;
+    const w = wOf(t), mx = (a + b)/2, h = parseInt(c.slice(1), 16), lumc = ((h>>16)*0.299 + ((h>>8)&255)*0.587 + (h&255)*0.114)/255;
+    s += `<g class="segtag" pointer-events="none"><rect x="${mx - w/2}" y="${PLAN_Y-8}" width="${w}" height="16" rx="8" fill="${c}" stroke="var(--surface)" stroke-width="1.5"/>`;
+    s += `<text x="${mx}" y="${PLAN_Y+3.5}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${lumc > .62 ? '#1A1405' : '#FFFFFF'}">${esc(t)}</text></g>`;
+  }
+  return s;
+}
 function rowSVG(k, xs, t0, t1){
   const plan = planFor(k), data = dayData(k), log = data.log || {}, isToday = k === todayKey();
   const x0 = xs(t0), x1 = xs(t1);
@@ -1230,6 +1257,7 @@ function rowSVG(k, xs, t0, t1){
   s += `<text x="${x0-22}" y="${MISS_Y+3}" font-size="9" fill="var(--miss)" opacity=".75">miss</text>`;
   const ps = plan.map(it=>toMin(it.t));
   if(ps.length) s += `<line x1="${xs(Math.min(...ps))}" y1="${PLAN_Y}" x2="${xs(Math.max(...ps))}" y2="${PLAN_Y}" stroke="var(--plan)" stroke-width="4" stroke-linecap="round"/>`;
+  s += planSegsSVG(plan, xs);
   if(!data.example) s += `<rect class="addhit" data-k="${k}" x="${x0}" y="${PLAN_Y-11}" width="${x1-x0}" height="22" fill="transparent"/>`;
   if(isToday){ const nm = nowMin(); if(nm>=t0 && nm<=t1){ const x=xs(nm);
     // countdown to the next milestone whose planned start is still ahead
@@ -1701,8 +1729,8 @@ function kindColor(k){
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
   if(/work|study|focus|deep/.test(n)) return '#5B6CF0';
   if(/medit|breath|pray/.test(n)) return '#A15BDB';
+  if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
   if(/rest|break|nap|walk/.test(n)) return '#1FA898';
-  if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
   if(/sleep|wind|bed/.test(n)) return '#5A6488';
   if(/wake/.test(n)) return '#C9A227';
@@ -2799,7 +2827,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.13.11';
+const APP_VERSION = '2026.12.14.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
