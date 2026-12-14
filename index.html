@@ -3077,7 +3077,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.16';
+const APP_VERSION = '2026.12.14.17';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3208,7 +3208,7 @@ let titleTimer = null; const baseTitle = document.title;
 // a fitting emoji for a milestone name
 function kindEmoji(name){
   const n = (name||'').toLowerCase();
-  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'☕'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'👀'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
   const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
 }
 // A picture for the notification (Windows and Android show it as a large banner): milestone, start time,
