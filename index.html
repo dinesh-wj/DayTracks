@@ -957,7 +957,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 (function(){
 const GRACE = 0;            // any minute after the planned time counts as late
 let W = 1200; const L = 28, R = 28;   // W grows for plans with milestones only minutes apart
-const ROW_H = 180, PLAN_Y = 42, MISS_Y = 104;   // missed lane sits low enough to leave room for late labels
+const ROW_H = 188, PLAN_Y = 50, MISS_Y = 112;   // missed lane sits low enough to leave room for late labels
 const LS_KEY = 'daytracks.v1';
 
 const DEFAULT_PLAN = [
@@ -1487,10 +1487,10 @@ function leftTodayHTML(k){
 function layoutNowPills(){
   document.querySelectorAll('.nowpills').forEach(g => {
     const x = +g.dataset.x, max = +g.dataset.max, ps = [...g.querySelectorAll('.npill')];
-    const ws = ps.map(p => { const t = p.querySelector('text'); let w = 60; try{ w = t.getComputedTextLength(); }catch(e){} if(!w) w = t.textContent.length*7.6; return w + 24; });
-    const total = ws.reduce((a,b)=>a+b, 0) + 10*(ws.length-1);
-    let cx = x + 12 + total > max ? x - 12 - total : x + 12;
-    ps.forEach((p,i) => { const r = p.querySelector('rect'), t = p.querySelector('text'); r.setAttribute('x', cx); r.setAttribute('width', ws[i]); t.setAttribute('x', cx + 12); cx += ws[i] + 10; });
+    const ws = ps.map(p => { const t = p.querySelector('text'); let w = 60; try{ w = t.getComputedTextLength(); }catch(e){} if(!w) w = t.textContent.length*7.6; return w + 26; });
+    const total = ws.reduce((a,b)=>a+b, 0) + 12*(ws.length-1);
+    let cx = x + 14 + total > max ? x - 14 - total : x + 14;
+    ps.forEach((p,i) => { const r = p.querySelector('rect'), t = p.querySelector('text'); r.setAttribute('x', cx); r.setAttribute('width', ws[i]); t.setAttribute('x', cx + 13); cx += ws[i] + 12; });
   });
 }
 let lastNowX = null, autoScrolled = false;
@@ -2215,8 +2215,8 @@ const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 const shade = (c, f) => c.map(v => Math.round(v*f));
 const lum = c => (0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]) / 255;
 
-const FLOW_Y = 122, FLOW_H = 18;
-const ACT_Y = 152, ACT_H = 20;   // your own activities (Shopping 2h…) sit in the bottom lane
+const FLOW_Y = 130, FLOW_H = 18;
+const ACT_Y = 160, ACT_H = 20;   // your own activities (Shopping 2h…) sit in the bottom lane
 function flowBandSVG(k, xs, t0, t1){
   const x0 = xs(t0); let s = '';
   s += `<text x="${x0-22}" y="${FLOW_Y+FLOW_H/2+3}" font-size="9" fill="var(--flow)" opacity=".9">flow</text>`;
@@ -3072,7 +3072,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.8';
+const APP_VERSION = '2026.12.14.9';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
