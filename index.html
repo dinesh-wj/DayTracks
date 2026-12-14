@@ -702,12 +702,12 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
       </div>
       <div class="flowctl">
         <div class="nav">
-          <button id="flowToggle" class="primary big">Start flow</button>
+          <button id="flowToggle" class="primary big" title="Shortcut: Alt + . (numpad . works too)" aria-keyshortcuts="Alt+Period">Start flow</button>
           <button id="flowReset" class="danger">Discard session</button>
         </div>
         <div class="nav">
-          <button id="evD" class="evbtn d"><span class="dot d"></span>Distraction <strong id="cntD">0</strong></button>
-          <button id="evW" class="evbtn w"><span class="dot w"></span>Win <strong id="cntW">0</strong></button>
+          <button id="evD" class="evbtn d" title="Shortcut: Alt + / (numpad / works too)" aria-keyshortcuts="Alt+Slash"><span class="dot d"></span>Distraction <strong id="cntD">0</strong></button>
+          <button id="evW" class="evbtn w" title="Shortcut: Alt + * (numpad * works too)" aria-keyshortcuts="Alt+Shift+8"><span class="dot w"></span>Win <strong id="cntW">0</strong></button>
           <button id="undoD" class="mini">Undo last distraction</button>
           <button id="undoW" class="mini">Undo last win</button>
         </div>
@@ -717,7 +717,6 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
         <div><div class="k">All-time flow</div><div class="v" id="ftAll">00:00:00</div><div class="n" id="ftAllN"></div></div>
       </div>
     </div>
-    <p class="note">Shortcuts while this page is open: <kbd>Alt</kbd>+<kbd>.</kbd> start or end flow · <kbd>Alt</kbd>+<kbd>/</kbd> distraction · <kbd>Alt</kbd>+<kbd>*</kbd> win (the numpad keys work too). Flow blocks show on each day as rectangles along the bottom of its track.</p>
   </section>
 
   <div class="legend" aria-label="Legend">
@@ -3065,7 +3064,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.11';
+const APP_VERSION = '2026.12.14.12';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
