@@ -594,6 +594,14 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .dedit .dnow{border-left:0;width:2px;margin-left:-1px;top:46px;height:74px;background:var(--now);opacity:.9;border-radius:1px}
 .dedit .dnow::before{top:-4px;left:-3px;width:8px;height:8px;background:var(--now)}
 .dedit .dnowlbl{background:var(--now);color:#fff;font-weight:700}
+
+.leftrow{position:sticky;left:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 24px 0;width:max-content;max-width:100vw}
+.leftrow .lrlbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.lrchip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);color:var(--ink);white-space:nowrap}
+.lrchip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.lrchip b{font-family:var(--mono);font-weight:700}
+.lrchip small{font-size:11px;color:var(--muted)}
+.lrchip.cur{background:color-mix(in srgb,var(--c) 26%,transparent);border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 20%,transparent)}
 </style>
 </head>
 <body>
@@ -1444,6 +1452,7 @@ function render(){
       ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}
       <span class="pill ${band(st.score)}">${st.score===null?'–':st.score+'%'}</span>
       <span class="counts">${counts}${slTxt}${flowTxt}</span>${chipHtml}${!d.example && hasEntries(state.days[k]) ? `<button class="mini danger" data-clearday="${k}" aria-label="Clear all entries for ${esc(prettyDate(k))}">Clear day</button>` : ""}</div>
+      ${isToday && !d.example ? leftTodayHTML(k) : ''}
       ${rowSVG(k,xs,t0,t1)}</div>`;
   });
   document.getElementById('boardInner').innerHTML = html;
@@ -1456,6 +1465,24 @@ function render(){
   renderStats(keys);
   layoutNowPills();
   syncBoardBar();
+}
+// Planned time still ahead today, per kind (Focus, Meditation, Rest…), counted up to Wind down / Sleep.
+// A block that has already started counts only what is left of it.
+function leftTodayHTML(k){
+  const plan = [...planFor(k)].sort((a,b) => toMin(a.t) - toMin(b.t)), nm = nowMin(), by = {};
+  let cur = null;
+  for(let i = 0; i < plan.length - 1; i++){
+    if(isAnchor(plan[i])) continue;
+    const a = toMin(plan[i].t), b = toMin(plan[i+1].t); if(b <= nm) continue;
+    const kd = kindOf(plan[i].name), g = by[kd] || (by[kd] = {m: 0, n: 0});
+    g.m += b - Math.max(a, nm); g.n++;
+    if(a <= nm) cur = kd;
+  }
+  const ks = Object.entries(by).sort((a,b) => b[1].m - a[1].m);
+  if(!ks.length) return '';
+  const fm = m => m >= 60 ? `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m` : `${m}m`;
+  return `<div class="leftrow" aria-label="Planned time left today"><span class="lrlbl">Left today</span>${ks.map(([kd, g]) =>
+    `<span class="lrchip${kd === cur ? ' cur' : ''}" style="--c:${kindColor(kd)}" title="${esc(kd)}: ${fm(g.m)} planned for the rest of today, in ${g.n} block${g.n === 1 ? '' : 's'}${kd === cur ? ' (one is on now)' : ''}"><i></i>${esc(kd)} <b>${fm(g.m)}</b>${g.n > 1 ? `<small>×${g.n}</small>` : ''}</span>`).join('')}</div>`;
 }
 function layoutNowPills(){
   document.querySelectorAll('.nowpills').forEach(g => {
@@ -3045,7 +3072,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.6';
+const APP_VERSION = '2026.12.14.7';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
