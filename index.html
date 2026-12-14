@@ -360,7 +360,6 @@ textarea{width:100%;min-width:0}
 .zlabel{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:78px;text-align:center}
 .zhint{margin-left:6px}
 #scrollNav[hidden]{display:none}
-.ruler{cursor:zoom-in}
 @media (max-width:640px){ .zhint{display:none} }
 .board{cursor:grab}
 .board.dragging{cursor:grabbing;user-select:none}
@@ -587,6 +586,16 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .dzoom{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
 .dzoom button{padding:3px 10px;font-size:14px;line-height:1.2}
 .dzoom #dzLbl{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:40px;text-align:center}
+
+/* the current-time line, stronger in both timelines */
+:root{--now:#FF3D71}
+.nowline{filter:drop-shadow(0 0 4px var(--now))}
+.nowdot{animation:nowpulse 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes nowpulse{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.nowdot{animation:none}}
+.dedit .dnow{border-left:0;width:3px;margin-left:-1.5px;top:44px;height:76px;background:var(--now);border-radius:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--now) 22%,transparent),0 0 10px var(--now)}
+.dedit .dnow::before{top:-5px;left:-3.5px;width:10px;height:10px;background:var(--now);box-shadow:0 0 0 3px color-mix(in srgb,var(--now) 30%,transparent)}
+.dedit .dnowlbl{background:var(--now);color:#fff;font-weight:800;box-shadow:0 2px 8px -2px var(--now)}
 </style>
 </head>
 <body>
@@ -729,7 +738,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
         <button id="zFit" title="See the whole day at once">Fit day</button><button id="zAuto">Reset</button>
         <button id="icsBtn" title="Adds today’s remaining milestones to your calendar, each with an alert 1 minute before">Add today to Calendar</button>
         <span class="note icsmsg" id="icsMsg" hidden></span>
-        <span class="note zhint">Drag to move · Ctrl + scroll, or scroll over the hours, to zoom</span>
+        <span class="note zhint">Drag to move · Ctrl + mouse wheel to zoom</span>
       </span>
       <span class="nav" id="scrollNav"><button id="bLeft" aria-label="Scroll the timeline to earlier hours">‹ Earlier</button><button id="bNow">Now</button><button id="bRight" aria-label="Scroll the timeline to later hours">Later ›</button></span>
     </div>
@@ -1318,8 +1327,10 @@ function rowSVG(k, xs, t0, t1){
     const bedIt = plan.find(it => /wind/i.test(it.name)) || plan.find(it => BED_RX.test(it.name)), bedM = bedIt ? (toMin(bedIt.t) < 720 ? toMin(bedIt.t) + 1440 : toMin(bedIt.t)) : null;
     const toBedM = bedM !== null && bedM > nm && (!next || next.id !== bedIt.id) ? bedM - nm : null;
     const tipTxt = next ? `${next.name} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today';
-    s += `<line x1="${x}" y1="6" x2="${x}" y2="${ROW_H-4}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-    s += `<circle cx="${x}" cy="18" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    // now: a soft glow band with a solid bright line through it
+    s += `<line x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="9" stroke-opacity=".16" stroke-linecap="round"/>`;
+    s += `<line class="nowline" x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="2.5" stroke-linecap="round"/>`;
+    s += `<circle cx="${x}" cy="18" r="9" fill="var(--now)" fill-opacity=".22"/><circle class="nowdot" cx="${x}" cy="18" r="5" fill="var(--now)" stroke="var(--surface)" stroke-width="2"/>`;
     // two pills: time to the next milestone, and time left until Wind down. Sized after render (layoutNowPills).
     const pill = (cls, big, rest, tip) => `<g class="npill ${cls}"><title>${esc(tip)}</title><rect y="6" height="24" rx="12"/><text y="22.5"><tspan class="nb">${esc(big)}</tspan><tspan class="nr">${esc(rest)}</tspan></text></g>`;
     s += `<g class="nowpills" data-x="${x}" data-max="${W - R}">`;
@@ -1606,7 +1617,7 @@ function zoomBy(factor, clientX){
   });
 }
 document.getElementById('board').addEventListener('wheel', ev => {
-  if(!(ev.ctrlKey || ev.metaKey || ev.target.closest('.ruler'))) return;   // plain wheel elsewhere scrolls the page as usual
+  if(!(ev.ctrlKey || ev.metaKey)) return;   // zoom only with Ctrl (⌘ on a Mac) held; a plain wheel scrolls the page as usual
   ev.preventDefault();
   zoomBy(Math.exp(-Math.max(-60, Math.min(60, ev.deltaY)) * 0.004), ev.clientX);
 }, {passive: false});
@@ -3036,7 +3047,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.4';
+const APP_VERSION = '2026.12.14.5';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
