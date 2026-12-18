@@ -637,6 +637,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .gen textarea{min-height:0;height:68px}
 #genDlg{overflow:auto}
 @media (max-width:600px){.gen{padding:16px}.gen h3{font-size:17px}.gen .gtip{display:none}}
+.editedbtn{margin-left:4px;color:var(--late);border-color:color-mix(in srgb,var(--late) 45%,var(--line))}
 </style>
 </head>
 <body>
@@ -980,7 +981,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 <dialog id="genDlg" aria-labelledby="genTitle">
   <form method="dialog" class="gen">
     <h3 id="genTitle">✨ Generate a Focus · Meditation · Rx rhythm</h3>
-    <p class="note">Fills today from the start time until Sleep. List everything else with a length, or a fixed time, separated by commas.</p>
+    <p class="note">Replaces today’s events from the start time until Sleep (your template isn’t changed). List everything else with a length, or a fixed time, separated by commas.</p>
     <label for="genSpec">Also fit in</label>
     <textarea id="genSpec" rows="2" spellcheck="false" placeholder="Lunch: 30min, Dinner: 30min, Workout: 1hr, Wind down: 11:00pm"></textarea>
     <p class="note gtip">Examples: <code>Lunch: 30min</code> · <code>Workout: 1hr @ 6pm</code> · <code>Call: 4:30pm 20min</code> · <code>Wind down: 11pm</code> · <code>Sleep: 11:30pm</code></p>
@@ -1248,7 +1249,7 @@ setInterval(() => { if(session) pull(); }, 60000);
 
 /* ---------- model ---------- */
 function planFor(k){
-  if(k >= todayKey()) return tplFor(k).items;
+  if(k >= todayKey()){ const d = state.days[k]; return (d && d.custom && d.plan && d.plan.length) ? d.plan : tplFor(k).items; }   // custom: this day's own edits (Generate rhythm)
   const d = state.days[k];
   return (d && d.plan && d.plan.length) ? d.plan : tplFor(k).items;
 }
@@ -1482,7 +1483,7 @@ function render(){
   document.getElementById('next').disabled = viewEnd >= tk;
   document.getElementById('gotoday').disabled = viewEnd === tk;
 
-  let html = `<div class="ruler" style="padding:12px 0 0">${state.templates.length>1?`<div class="rulercap">Milestone names shown for today’s plan: <strong>${esc(tplFor(tk).name)}</strong></div>`:''}${rulerSVG(xs,t0,t1)}</div>`;
+  let html = `<div class="ruler" style="padding:12px 0 0">${state.templates.length>1?`<div class="rulercap">Milestone names shown for today’s plan: <strong>${esc(tplFor(tk).name)}</strong>${state.days[tk] && state.days[tk].custom ? ' (edited for today)' : ''}</div>`:''}${rulerSVG(xs,t0,t1)}</div>`;
   keys.forEach(k=>{
     const d = dayData(k), st = dayStats(planFor(k), d.log), isToday = k===tk, future = k>tk;
     const fs = flowSecs(k), evs = eventsFor(k), nD = evs.filter(e=>e.k==='d').length, nW = evs.length - nD;
@@ -1498,7 +1499,7 @@ function render(){
     html += `<div class="row${isToday?' today':''}${d.example?' ex':''}">
       <div class="rowhead"><span class="date" data-jopen="${d.example?'':k}" title="Open the journal for this day">${esc(prettyDate(k))}</span>
       ${isToday?'<span class="chip today">Today</span>':''}${d.example?'<span class="chip">Example</span>':''}
-      ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}${isToday && !d.example ? `<button class="mini genbtn" data-gen="${k}" title="Fill the rest of today with Focus, Meditation and Rx around your meals and other plans">✨ Generate rhythm</button>` : ''}
+      ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}${!d.example && state.days[k] && state.days[k].custom && k >= tk ? `<button class="mini editedbtn" data-reset="${k}" title="This day has its own changes from Generate rhythm. Click to go back to the template’s plan (logged times are kept).">Edited · Reset</button>` : ''}${isToday && !d.example ? `<button class="mini genbtn" data-gen="${k}" title="Fill the rest of today with Focus, Meditation and Rx around your meals and other plans">✨ Generate rhythm</button>` : ''}
       <span class="pill ${band(st.score)}">${st.score===null?'–':st.score+'%'}</span>
       <span class="counts">${counts}${slTxt}${flowTxt}</span>${chipHtml}${!d.example && hasEntries(state.days[k]) ? `<button class="mini danger" data-clearday="${k}" aria-label="Clear all entries for ${esc(prettyDate(k))}">Clear day</button>` : ""}</div>
       ${isToday && !d.example ? leftTodayHTML(k) : ''}
@@ -1619,7 +1620,7 @@ function setEntry(k, id, entry){
   day.log = day.log || {};
   if(entry) day.log[id] = entry; else delete day.log[id];
   if(!day.tpl) day.tpl = tplFor(k).id;   // remember which plan this day was logged against
-  day.plan = k >= todayKey() ? clone(tplFor(k).items) : (day.plan && day.plan.length ? day.plan : clone(tplFor(k).items));
+  day.plan = k >= todayKey() && !day.custom ? clone(tplFor(k).items) : (day.plan && day.plan.length ? day.plan : clone(tplFor(k).items));
   state.days[k] = day;
   saveDoc('d-'+k, day);
   render(); renderSleepStats(); renderInsights();
@@ -1647,7 +1648,7 @@ const board = document.getElementById('board');
 function setDayTpl(k, tid){
   const t = tplById(tid); if(!t) return;
   const day = state.days[k] ? clone(state.days[k]) : {log:{}};
-  day.log = day.log || {}; day.tpl = t.id; day.plan = clone(t.items);  // logs for milestones not in this template are kept, just hidden
+  day.log = day.log || {}; day.tpl = t.id; day.plan = clone(t.items); delete day.custom;  // logs for milestones not in this template are kept, just hidden
   state.days[k] = day; saveDoc('d-'+k, day); render();
 }
 board.addEventListener('change', ev=>{ const sel = ev.target.closest('.tplpick'); if(sel) setDayTpl(sel.dataset.k, sel.value); });
@@ -1766,13 +1767,13 @@ document.getElementById('genApply').onclick = () => {
   // keep today's earlier milestones (and their logs), then the new rhythm
   const keep = [...planFor(k)].filter(it => toMin(it.t) < start && !isAnchor(it)).sort((a,b) => toMin(a.t) - toMin(b.t)).map(it => ({...it}));
   const items = [...keep, ...genOut.map(x => ({id: newId('g'), t: toHHMM(x.t % 1440), name: x.name}))];
-  const d = new Date(k + 'T12:00:00'), name = `FMR · ${d.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'})}`;
-  let t = state.templates.find(x => x.name === name);
-  if(t) t.items = items; else { t = {id: newId('t'), name, items}; state.templates.push(t); }
-  state.tplU = Date.now(); saveDoc('templates');
-  genDlg.close(); setDayTpl(k, t.id); renderPlan();
+  // only this day's events change; the template it uses stays as it is
+  const d = editDay(k); if(!d.tpl) d.tpl = tplFor(k).id;
+  d.plan = items; d.custom = 1; putDay(k, d);
+  genDlg.close(); render();
 };
-board.addEventListener('click', ev => { const b = ev.target.closest('[data-gen]'); if(b) openGen(b.dataset.gen); });
+board.addEventListener('click', ev => { const b = ev.target.closest('[data-gen]'); if(b) openGen(b.dataset.gen);
+  const r = ev.target.closest('[data-reset]'); if(r) armOrRun(r, 'Click again to reset', () => setDayTpl(r.dataset.reset, tplFor(r.dataset.reset).id)); });
 function hitActivate(g){
   const row = g.closest('.row'); if(row && row.classList.contains('ex')) return;
   openPop(g.dataset.k, g.dataset.id, g);
@@ -2213,7 +2214,7 @@ document.getElementById('savePlan').onclick = ()=>{
   t.items = draft.items.filter(it=>it.t && it.name.trim()).map(it=>({id:it.id, t:it.t, name:it.name.trim()})).sort((a,b)=>toMin(a.t)-toMin(b.t));
   saveDoc('templates');
   const tk = todayKey();
-  if(state.days[tk] && tplFor(tk).id === t.id){ const d = clone(state.days[tk]); d.plan = clone(t.items); state.days[tk] = d; saveDoc('d-'+tk, d); }
+  if(state.days[tk] && tplFor(tk).id === t.id && !state.days[tk].custom){ const d = clone(state.days[tk]); d.plan = clone(t.items); state.days[tk] = d; saveDoc('d-'+tk, d); }
   draft = null; renderPlan(); render();
 };
 
@@ -3243,7 +3244,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.18.1';
+const APP_VERSION = '2026.12.18.2';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
