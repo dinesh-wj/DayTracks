@@ -612,6 +612,31 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 #alertSound{appearance:none;-webkit-appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239AA1B8' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 30px 8px 12px;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;min-height:38px}
 #alertSound:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
 #alertSound option{background:var(--surface);color:var(--ink)}
+
+.genbtn{margin-left:4px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+#genDlg{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:0;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+#genDlg::backdrop{background:rgba(5,7,15,.55);backdrop-filter:blur(3px)}
+.gen{display:flex;flex-direction:column;gap:8px;padding:20px 22px}
+.gen h3{margin:0;font-family:var(--display,inherit);font-size:19px}
+.gen textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.gen .gtip code{font-size:12px}
+.gen .grow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13px;color:var(--muted)}
+.gen .grow input{width:64px;margin:0 2px}
+.gen .grow input[type=time]{width:auto}
+.gen .gsum{display:flex;flex-wrap:wrap;gap:6px}
+.gen .gwarn{font-size:13px;color:var(--late)}
+.gen .gwarn:empty{display:none}
+.glist{list-style:none;margin:0;padding:4px 0;max-height:42vh;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.glist li{display:grid;grid-template-columns:72px 10px 1fr auto;align-items:center;gap:10px;padding:4px 4px;font-size:14px}
+.glist li:nth-child(odd){background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.glist .gt{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right}
+.glist i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.glist .gl{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.gen .gbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+
+.gen textarea{min-height:0;height:68px}
+#genDlg{overflow:auto}
+@media (max-width:600px){.gen{padding:16px}.gen h3{font-size:17px}.gen .gtip{display:none}}
 </style>
 </head>
 <body>
@@ -952,6 +977,25 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 </div>
 
 <div class="toast" id="toast" role="alert" hidden></div>
+<dialog id="genDlg" aria-labelledby="genTitle">
+  <form method="dialog" class="gen">
+    <h3 id="genTitle">✨ Generate a Focus · Meditation · Rx rhythm</h3>
+    <p class="note">Fills today from the start time until Sleep. List everything else with a length, or a fixed time, separated by commas.</p>
+    <label for="genSpec">Also fit in</label>
+    <textarea id="genSpec" rows="2" spellcheck="false" placeholder="Lunch: 30min, Dinner: 30min, Workout: 1hr, Wind down: 11:00pm"></textarea>
+    <p class="note gtip">Examples: <code>Lunch: 30min</code> · <code>Workout: 1hr @ 6pm</code> · <code>Call: 4:30pm 20min</code> · <code>Wind down: 11pm</code> · <code>Sleep: 11:30pm</code></p>
+    <div class="grow">
+      <label>Start <input type="time" id="genStart"></label>
+      <label>Focus <input type="number" id="genF" min="15" max="180" step="5"> min</label>
+      <label>Meditation <input type="number" id="genM" min="0" max="60" step="5"> min</label>
+      <label>Rx <input type="number" id="genR" min="0" max="60" step="5"> min</label>
+    </div>
+    <div id="genSum" class="gsum"></div>
+    <div id="genWarn" class="gwarn" aria-live="polite"></div>
+    <ol id="genList" class="glist"></ol>
+    <div class="gbtns"><button type="button" class="primary" id="genApply">Apply to today</button><button value="cancel">Cancel</button></div>
+  </form>
+</dialog>
 <div id="pop" role="dialog" aria-modal="false" aria-labelledby="popTitle"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
@@ -1454,7 +1498,7 @@ function render(){
     html += `<div class="row${isToday?' today':''}${d.example?' ex':''}">
       <div class="rowhead"><span class="date" data-jopen="${d.example?'':k}" title="Open the journal for this day">${esc(prettyDate(k))}</span>
       ${isToday?'<span class="chip today">Today</span>':''}${d.example?'<span class="chip">Example</span>':''}
-      ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}
+      ${d.example ? '' : `<select class="tplpick" data-k="${k}" aria-label="Plan template for ${esc(prettyDate(k))}">${state.templates.map(t=>`<option value="${esc(t.id)}"${t.id===tplFor(k).id?' selected':''}>${esc(t.name)}${t.id===state.defaultTpl && t.name.toLowerCase()!=='default'?' (default)':''}</option>`).join('')}</select>`}${isToday && !d.example ? `<button class="mini genbtn" data-gen="${k}" title="Fill the rest of today with Focus, Meditation and Rx around your meals and other plans">✨ Generate rhythm</button>` : ''}
       <span class="pill ${band(st.score)}">${st.score===null?'–':st.score+'%'}</span>
       <span class="counts">${counts}${slTxt}${flowTxt}</span>${chipHtml}${!d.example && hasEntries(state.days[k]) ? `<button class="mini danger" data-clearday="${k}" aria-label="Clear all entries for ${esc(prettyDate(k))}">Clear day</button>` : ""}</div>
       ${isToday && !d.example ? leftTodayHTML(k) : ''}
@@ -1607,6 +1651,128 @@ function setDayTpl(k, tid){
   state.days[k] = day; saveDoc('d-'+k, day); render();
 }
 board.addEventListener('change', ev=>{ const sel = ev.target.closest('.tplpick'); if(sel) setDayTpl(sel.dataset.k, sel.value); });
+/* ---------- rhythm generator: Focus · Meditation · Rx around meals and fixed plans ----------
+   "Lunch: 30min, Dinner: 30min, Workout: 1hr, Wind down: 11:00pm" → a plan from now until Sleep.
+   Items with a fixed time go exactly there (the block before them is cut short). Items with only a length
+   go at their usual time of day (lunch ~12:30, workout ~5:30 PM, dinner ~7:30 PM…), or as soon as possible
+   if that time has passed. The Rx before a meal or workout is skipped, as you prefer. */
+const GEN_KEY = 'daytracks.gen';
+const GEN_PREF = [[/break ?fast/, 450], [/lunch/, 750], [/tea|snack/, 960], [/workout|gym|exercise|run|yoga|angamard/, 1050], [/dinner|supper/, 1170]];
+function parseClock(str){
+  let m = str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i);
+  if(m){ let h = +m[1] % 12; if(/p/i.test(m[3])) h += 12; return h*60 + (+m[2] || 0); }
+  m = str.match(/\b(\d{1,2}):(\d{2})\b/); if(m) return +m[1]*60 + +m[2];
+  return null;
+}
+function parseLen(str){
+  const s2 = str.replace(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/ig, '').replace(/\b\d{1,2}:\d{2}\b/g, '');
+  let tot = 0, hit = false, m;
+  if((m = s2.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours)\b/i))){ tot += parseFloat(m[1])*60; hit = true; }
+  if((m = s2.match(/(\d+)\s*(m|min|mins|minute|minutes)\b/i))){ tot += +m[1]; hit = true; }
+  if(!hit && (m = s2.match(/^\s*(\d+)\s*$/))){ tot = +m[1]; hit = true; }
+  return hit ? Math.round(tot) : null;
+}
+function parseRhythmSpec(text){
+  const out = {items: [], bad: [], wind: null, sleep: null, start: null, F: null, M: null, R: null};
+  (text || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).forEach(part => {
+    const m = part.match(/^(.*?)\s*[:=]\s*(.+)$/) || part.match(/^([^\d@]*?)\s+((?:@|at\b|\d).*)$/i);
+    if(!m){ out.bad.push(part); return; }
+    const name = m[1].trim(), val = m[2].trim(), n = name.toLowerCase();
+    const at = parseClock(val), len = parseLen(val);
+    if(/wind/.test(n)){ if(at !== null) out.wind = at; else out.bad.push(part); return; }
+    if(/^sleep|^bed/.test(n)){ if(at !== null) out.sleep = at; else out.bad.push(part); return; }
+    if(/^(start|from|begin)/.test(n)){ if(at !== null) out.start = at; else out.bad.push(part); return; }
+    if(/^focus|^work$/.test(n) && at === null && len){ out.F = len; return; }
+    if(/^med/.test(n) && at === null && len !== null){ out.M = len; return; }
+    if(/^(rx|rest|relax)$/.test(n) && at === null && len !== null){ out.R = len; return; }
+    if(at === null && !len){ out.bad.push(part); return; }
+    const nice = name.charAt(0).toUpperCase() + name.slice(1);
+    out.items.push({name: nice, dur: len || 30, at});
+  });
+  return out;
+}
+function genRhythm(o){
+  // o: {start, end (wind down), sleep, F, M, R, items:[{name,dur,at}]}
+  const res = [], warn = [];
+  const fixed = o.items.filter(x => x.at !== null).map(x => ({...x, at: x.at < o.start - 60 ? x.at + 1440 : x.at})).sort((a,b) => a.at - b.at);
+  const flex = o.items.filter(x => x.at === null).map((x, i, arr) => {
+    const p = GEN_PREF.find(([r]) => r.test(x.name.toLowerCase()));
+    let pref = p ? p[1] : o.start + (o.end - o.start)*(i + 1)/(arr.length + 1);
+    return {...x, pref: Math.max(pref, o.start)};
+  }).sort((a,b) => a.pref - b.pref);
+  fixed.forEach(f => { if(f.at < o.start || f.at + f.dur > o.end) warn.push(`${f.name} at ${fmt12(f.at)} is outside ${fmt12(o.start)} – ${fmt12(o.end)}, so it was left out.`); });
+  const fx = fixed.filter(f => f.at >= o.start && f.at + f.dur <= o.end);
+  let t = o.start, phase = 'F', n = o.n0 || 0, guard = 0;
+  const push = (name, len) => { if(len > 0){ res.push({t, name, len}); t += len; } };
+  while(t < o.end && guard++ < 500){
+    if(fx.length && fx[0].at <= t){ const f = fx.shift(); t = Math.max(t, f.at); push(f.name, f.dur); phase = 'F'; continue; }
+    const limit = Math.min(fx.length ? fx[0].at : o.end, o.end);
+    const pending = flex.reduce((a, f) => a + f.dur, 0);
+    const due = flex.find(f => f.pref <= t + 20 && t + f.dur <= limit);
+    if(due && phase !== 'M'){ flex.splice(flex.indexOf(due), 1); push(due.name, due.dur); phase = 'F'; continue; }
+    if(phase === 'F'){
+      const room = limit === o.end ? limit - t - pending : limit - t;
+      if(room < 15){
+        if(flex.length && t + flex[0].dur <= limit){ const f = flex.shift(); push(f.name, f.dur); continue; }
+        push(o.R ? 'Rx' : 'Free time', limit - t); continue;
+      }
+      push(`Focus ${++n}`, Math.min(o.F, room)); phase = o.M ? 'M' : 'R'; continue;
+    }
+    if(phase === 'M'){ push('Meditation', Math.min(o.M, limit - t)); phase = 'R'; continue; }
+    // Rx, unless a meal or workout comes next anyway
+    const soon = flex.find(f => f.pref <= t + 40 && t + f.dur <= limit) || (fx.length && fx[0].at - t <= o.R + 5);
+    if(!soon && o.R) push('Rx', Math.min(o.R, limit - t));
+    phase = 'F';
+  }
+  flex.forEach(f => warn.push(`No room left for ${f.name} (${fmtMins(f.dur)}). Try a later Wind down or a shorter Focus.`));
+  res.push({t: o.end, name: 'Wind down', len: o.sleep - o.end});
+  res.push({t: o.sleep, name: 'Sleep', len: 0});
+  return {list: res, warn};
+}
+const genDlg = document.getElementById('genDlg');
+let genOut = null;
+function genSettings(){ try{ return JSON.parse(localStorage.getItem(GEN_KEY)) || {}; }catch(e){ return {}; } }
+function genRun(){
+  const spec = parseRhythmSpec(document.getElementById('genSpec').value);
+  const F = spec.F || +document.getElementById('genF').value || 60, M = spec.M ?? (+document.getElementById('genM').value || 0), R = spec.R ?? (+document.getElementById('genR').value || 0);
+  const st = document.getElementById('genStart').value, start = spec.start ?? (st ? toMin(st) : Math.ceil(nowMin()/5)*5);
+  const end = spec.wind ?? 1320, sleep = Math.max(end, spec.sleep ?? end + 30);
+  const warnEl = document.getElementById('genWarn'), list = document.getElementById('genList'), sum = document.getElementById('genSum');
+  const warns = spec.bad.map(b => `Couldn’t read “${b}”. Use a name, a colon, then a length (30min, 1hr) or a time (6pm).`);
+  if(spec.wind === null) warns.push('No Wind down given, so it’s set to 10:00 PM. Add “Wind down: 11pm” to change it.');
+  if(end <= start){ genOut = null; list.innerHTML = ''; sum.innerHTML = ''; warnEl.innerHTML = [...warns, 'Wind down has to be after the start time.'].map(w => `<div>${esc(w)}</div>`).join(''); return; }
+  const k = genDlg.dataset.k || todayKey(), n0 = planFor(k).filter(it => toMin(it.t) < start && kindOf(it.name) === 'Focus').length;   // carry on numbering after today's earlier Focus blocks
+  const g = genRhythm({start, end, sleep, F, M, R, n0, items: spec.items});
+  genOut = g.list;
+  warnEl.innerHTML = [...warns, ...g.warn].map(w => `<div>${esc(w)}</div>`).join('');
+  const tot = {}; g.list.forEach(x => { if(/^(wind|sleep)/i.test(x.name)) return; const kd = kindOf(x.name); tot[kd] = (tot[kd] || 0) + x.len; });
+  sum.innerHTML = Object.entries(tot).sort((a,b) => b[1] - a[1]).map(([kd, m]) => `<span class="lrchip" style="--c:${kindColor(kd)}"><i></i>${esc(kd)} <b>${fmtMins(m)}</b></span>`).join('');
+  list.innerHTML = g.list.map(x => `<li style="--c:${kindColor(kindOf(x.name))}"><span class="gt">${fmt12(x.t)}</span><i></i><span class="gn">${esc(x.name)}</span><span class="gl">${x.len ? fmtMins(x.len) : ''}</span></li>`).join('');
+  try{ localStorage.setItem(GEN_KEY, JSON.stringify({spec: document.getElementById('genSpec').value, F, M: +document.getElementById('genM').value, R: +document.getElementById('genR').value})); }catch(e){}
+}
+function openGen(k){
+  const g = genSettings();
+  document.getElementById('genSpec').value = g.spec ?? 'Lunch: 30min, Dinner: 30min, Workout: 1hr, Wind down: 11:00pm';
+  document.getElementById('genF').value = g.F || 60; document.getElementById('genM').value = g.M ?? 10; document.getElementById('genR').value = g.R ?? 10;
+  document.getElementById('genStart').value = toHHMM(Math.ceil(nowMin()/5)*5 % 1440);
+  genDlg.dataset.k = k; genRun();
+  try{ genDlg.showModal(); }catch(e){ genDlg.setAttribute('open', ''); }
+  document.getElementById('genSpec').focus();
+}
+genDlg.addEventListener('input', genRun);
+document.getElementById('genApply').onclick = () => {
+  if(!genOut) return; const k = genDlg.dataset.k || todayKey();
+  const start = genOut[0].t;
+  // keep today's earlier milestones (and their logs), then the new rhythm
+  const keep = [...planFor(k)].filter(it => toMin(it.t) < start && !isAnchor(it)).sort((a,b) => toMin(a.t) - toMin(b.t)).map(it => ({...it}));
+  const items = [...keep, ...genOut.map(x => ({id: newId('g'), t: toHHMM(x.t % 1440), name: x.name}))];
+  const d = new Date(k + 'T12:00:00'), name = `FMR · ${d.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'})}`;
+  let t = state.templates.find(x => x.name === name);
+  if(t) t.items = items; else { t = {id: newId('t'), name, items}; state.templates.push(t); }
+  state.tplU = Date.now(); saveDoc('templates');
+  genDlg.close(); setDayTpl(k, t.id); renderPlan();
+};
+board.addEventListener('click', ev => { const b = ev.target.closest('[data-gen]'); if(b) openGen(b.dataset.gen); });
 function hitActivate(g){
   const row = g.closest('.row'); if(row && row.classList.contains('ex')) return;
   openPop(g.dataset.k, g.dataset.id, g);
@@ -3077,7 +3243,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.14.19';
+const APP_VERSION = '2026.12.18.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
