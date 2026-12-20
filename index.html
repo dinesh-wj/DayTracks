@@ -638,6 +638,13 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 #genDlg{overflow:auto}
 @media (max-width:600px){.gen{padding:16px}.gen h3{font-size:17px}.gen .gtip{display:none}}
 .editedbtn{margin-left:4px;color:var(--late);border-color:color-mix(in srgb,var(--late) 45%,var(--line))}
+
+.restorebox{margin:4px 0 10px}
+.restorebox summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600}
+.restorelist{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.restorelist li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 3%,transparent)}
+.restorelist li .rprev{grid-column:1;font-size:12px}
+.restorelist li button{grid-row:1 / span 2;grid-column:2}
 </style>
 </head>
 <body>
@@ -792,6 +799,9 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
       </div>
     </div>
     <div class="tpltabs" id="tplTabs" role="tablist" aria-label="Templates"></div>
+    <details class="restorebox" id="restoreBox"><summary>Missing a template? Restore it</summary>
+      <p class="note">Brings back templates from a copy saved on this device, or rebuilds them from the plans your past days were logged with. Restored templates sync to your other devices.</p>
+      <ul class="restorelist" id="restoreList"></ul></details>
     <div class="tplmeta">
       <label for="tplName">Name</label>
       <input id="tplName" type="text" placeholder="e.g. WFH, WFO, Weekend">
@@ -1121,6 +1131,7 @@ function applyRemote(key, body){
   if(key === 'templates'){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
+    backupTemplates();
     state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; return true;
   }
   if(key === 'life'){
@@ -1147,6 +1158,13 @@ async function pull(){
   if(error){ syncErr = 'Couldn’t load your synced days (' + error.message + '). Check the setup steps.'; statusDefault(); return; }
   const remote = new Set();
   let changed = false;
+  // First sync on this device for this account: take the templates, journal and live flow from the cloud,
+  // whatever this device has (a fresh device only has the starter template, which must never win).
+  const firstKey = 'daytracks.synced.' + session.user.id, first = !localStorage.getItem(firstKey);
+  if(first){ const has = new Set(data.map(r => r.key));
+    if(has.has('templates')){ backupTemplates(); pending.delete('templates'); state.tplU = 0; }
+    if(has.has('life')){ pending.delete('life'); if(state.life) state.life._u = 0; }
+    if(has.has('flowlive')){ pending.delete('flowlive'); if(state.live) state.live._u = 0; } }
   data.forEach(r => { remote.add(r.key); if(applyRemote(r.key, r.body)) changed = true; });
   if(migrateFocus()) changed = true;
   // Anything on this device that's newer than (or missing from) the server gets pushed up.
@@ -1162,6 +1180,7 @@ async function pull(){
     if(lb && lb._u && (!rb || (rb._u||0) < (lb._u||0))) pending.add('d-'+k); });
   if(changed) afterRemote();
   lastSync = Date.now(); syncErr = '';
+  try{ localStorage.setItem(firstKey, '1'); }catch(e){}
   await flush(); statusDefault();
 }
 
@@ -2172,6 +2191,51 @@ psum.addEventListener('change', ev => {
 });
 psum.addEventListener('keydown', ev => { if(ev.key === 'Enter' && (ev.target.id === 'dpName' || ev.target.id === 'dpLen')){ ev.preventDefault(); ev.target.blur(); } });
 try{ let lastW = 0; new ResizeObserver(() => { const w = psum.clientWidth; if(w && w !== lastW && !dedDrag && draft && document.getElementById('dedit')){ lastW = w; drawDayEdit(dedSorted()); } }).observe(psum); }catch(e){}
+/* ---------- template safety net ----------
+   Before templates are replaced from the cloud, this device keeps the previous set (last 8).
+   "Restore templates" offers those, plus every plan your past days were logged with, so a template
+   that got lost can be brought back (with its old id, so past days link to it again). */
+const TPLBAK_KEY = 'daytracks.tplbak';
+function backupTemplates(){
+  try{
+    if(!state.templates || !state.templates.length || !state.tplU) return;   // the untouched starter template isn't worth keeping
+    const bak = JSON.parse(localStorage.getItem(TPLBAK_KEY) || '[]'), sig = JSON.stringify(state.templates);
+    if(bak.length && JSON.stringify(bak[0].list) === sig) return;
+    bak.unshift({at: Date.now(), list: state.templates}); localStorage.setItem(TPLBAK_KEY, JSON.stringify(bak.slice(0, 8)));
+  }catch(e){}
+}
+function restoreCandidates(){
+  const have = new Set(state.templates.map(t => t.id)), seen = new Map();
+  // from this device's backups (these have names)
+  try{ JSON.parse(localStorage.getItem(TPLBAK_KEY) || '[]').forEach(b => b.list.forEach(t => {
+    if(have.has(t.id) || !t.items || !t.items.length) return;
+    const c = seen.get(t.id); if(!c || c.at < b.at) seen.set(t.id, {id: t.id, name: t.name, items: t.items, at: b.at, src: 'backup'}); })); }catch(e){}
+  // from the plans your days were logged with
+  Object.keys(state.days).sort().forEach(k => { const d = state.days[k];
+    if(!d || !d.tpl || have.has(d.tpl) || !Array.isArray(d.plan) || !d.plan.length) return;
+    const c = seen.get(d.tpl), at = new Date(k + 'T12:00:00').getTime();
+    if(!c) seen.set(d.tpl, {id: d.tpl, name: null, items: d.plan, at, src: 'days', last: k});
+    else if(c.src === 'days'){ c.items = d.plan; c.at = at; c.last = k; } else c.last = k; });
+  return [...seen.values()].sort((a,b) => b.at - a.at);
+}
+function renderRestore(){
+  const el = document.getElementById('restoreList'); if(!el) return;
+  const cs = restoreCandidates();
+  el.innerHTML = cs.length ? cs.map(c => {
+    const its = [...c.items].sort((a,b) => toMin(a.t) - toMin(b.t)), nm = c.name || `Restored plan${c.last ? ' (last used ' + prettyDate(c.last) + ')' : ''}`;
+    return `<li><div><strong>${esc(nm)}</strong><span class="note"> · ${its.length} milestones · ${fmt12(toMin(its[0].t))} – ${fmt12(toMin(its[its.length-1].t))}${c.last && c.name ? ` · last used ${esc(prettyDate(c.last))}` : ''}${c.src === 'backup' ? ' · saved copy on this device' : ' · rebuilt from your logged days'}</span></div>
+      <div class="note rprev">${esc(its.slice(0, 8).map(i => i.name).join(' · '))}${its.length > 8 ? ' …' : ''}</div>
+      <button data-restore="${esc(c.id)}">Restore</button></li>`; }).join('')
+    : '<li class="note">Nothing to restore: every template your days used is already here.</li>';
+}
+document.getElementById('restoreBox').addEventListener('toggle', ev => { if(ev.target.open) renderRestore(); });
+document.getElementById('restoreList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-restore]'); if(!b) return;
+  const c = restoreCandidates().find(x => x.id === b.dataset.restore); if(!c) return;
+  const nm = c.name || `Restored plan${c.last ? ' (' + prettyDate(c.last) + ')' : ''}`;
+  state.templates.push({id: c.id, name: nm, items: c.items.map(i => ({id: i.id, t: i.t, name: i.name}))});
+  saveDoc('templates'); editId = c.id; draft = null; renderPlan(); render(); renderRestore();
+});
 document.getElementById('addItem').onclick = ()=>{
   const last = draft.items.length ? toMin(draft.items[draft.items.length-1].t || '21:00') : 330;
   draft.items.push({id:newId('m'), t: toHHMM(Math.min(last+30, 1439)), name:''});
@@ -3244,7 +3308,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.18.2';
+const APP_VERSION = '2026.12.20.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3642,8 +3706,8 @@ loadLocal();
 renderPlan(); render(); renderFlow(); renderTrend(); renderSleepStats(); renderLife(); statusDefault(); startSync();
 showView(location.hash.slice(1) || (()=>{ try{ return localStorage.getItem('daytracks.view'); }catch(e){ return null; } })() || 'flow', false);
 setInterval(()=>{ if(!popCtx) render(); if(!dedDrag && draft && document.getElementById('dedit')) drawDayEdit(dedSorted(), {scale: dedScale}); }, 60000);
-// not signed in: rename Work → Focus on this device (signed in, it happens after the first sync instead)
-setTimeout(() => { if(!session && migrateFocus()){ renderPlan(); render(); } }, 4000);
+// (the Work → Focus rename only runs after a sync, never on a device that isn't signed in: that used to
+//  give the starter template a fresh timestamp, and signing in then overwrote the templates in the cloud)
 
 })();
 </script>
