@@ -671,6 +671,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .arow .at small{color:var(--muted);font-size:11px;min-width:30px;text-align:right}
 .arow .am{grid-column:1 / -1;font-size:12px;color:var(--muted);padding-left:18px}
 @media (max-width:600px){.arow{grid-template-columns:1fr auto}.arow .abar{grid-column:1 / -1;grid-row:2}.arow .am{grid-row:3}}
+.kb{font-family:var(--mono);font-size:10px;padding:0 4px;border:1px solid var(--line);border-radius:4px;margin-left:4px;opacity:.7;background:transparent}
 </style>
 </head>
 <body>
@@ -804,7 +805,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <div class="boardbar" id="boardBar">
       <span class="nav zoomnav">
         <button id="zOut" aria-label="Zoom out">−</button><span class="zlabel" id="zLabel" aria-live="polite"></span><button id="zIn" aria-label="Zoom in">+</button>
-        <button id="zFit" title="See the whole day at once">Fit day</button><button id="zAuto">Reset</button>
+        <button id="zFit" title="See the whole day at once (F)" aria-keyshortcuts="F">Fit day <kbd class="kb">F</kbd></button><button id="zAuto" title="Back to the normal zoom (R)" aria-keyshortcuts="R">Reset <kbd class="kb">R</kbd></button>
         <button id="icsBtn" title="Adds today’s remaining milestones to your calendar, each with an alert 1 minute before">Add today to Calendar</button>
         <span class="note icsmsg" id="icsMsg" hidden></span>
         <span class="note zhint">Drag to move · Ctrl + mouse wheel to zoom</span>
@@ -2809,6 +2810,15 @@ document.addEventListener('keydown', ev => {
   else if(ev.code === 'NumpadDivide' || ev.key === '/'){ ev.preventDefault(); logEvent('d'); }
   else if(ev.code === 'NumpadMultiply' || ev.key === '*'){ ev.preventDefault(); logEvent('w'); }
 });
+// F = Fit day, R = Reset zoom, on the Flow & timeline view, when you're not typing
+document.addEventListener('keydown', ev => {
+  if(ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
+  const t = ev.target; if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if(document.querySelector('dialog[open]') || (typeof popCtx !== 'undefined' && popCtx)) return;
+  const tl = document.querySelector('.fsub[data-fsub="timeline"]'); if(!tl || tl.offsetParent === null) return;
+  const k = ev.key.toLowerCase(), btn = k === 'f' ? document.getElementById('zFit') : k === 'r' ? document.getElementById('zAuto') : null;
+  if(btn && !btn.disabled){ ev.preventDefault(); btn.click(); }
+});
 setInterval(() => { if(isRunning()) renderFlow(); }, 1000);
 setInterval(() => { if(isRunning() && !popCtx){ render(); renderTrend(); } }, 20000);
 
@@ -3423,7 +3433,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.20.2';
+const APP_VERSION = '2026.12.20.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
