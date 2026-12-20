@@ -1891,7 +1891,11 @@ document.getElementById('board').addEventListener('wheel', ev => {
 document.getElementById('zIn').onclick = () => zoomBy(1.4);
 document.getElementById('zOut').onclick = () => zoomBy(1/1.4);
 document.getElementById('zFit').onclick = () => { zoomPerMin = 0; render(); scrollBoardTo(0); };
-document.getElementById('zAuto').onclick = () => { zoomPerMin = null; autoScrolled = false; render(); };
+// Reset: normal zoom, this week's days, today's row brought into view and the timeline centred on now
+document.getElementById('zAuto').onclick = () => {
+  zoomPerMin = null; autoScrolled = false; viewEnd = todayKey(); closePop(); render();
+  const row = document.querySelector('.row.today'); if(row) row.scrollIntoView({block: 'center', behavior: 'smooth'});
+};
 
 /* ---------- nav ---------- */
 document.getElementById('prev').onclick = ()=>{ viewEnd = addDays(viewEnd,-7); closePop(); render(); };
@@ -3433,7 +3437,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.20.3';
+const APP_VERSION = '2026.12.20.4';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
