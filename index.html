@@ -645,6 +645,32 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .restorelist li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .restorelist li .rprev{grid-column:1;font-size:12px}
 .restorelist li button{grid-row:1 / span 2;grid-column:2}
+
+/* focus areas */
+.areapick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.areapick .alabel{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:2px}
+.achip{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) 10%,transparent);color:var(--ink);box-shadow:none}
+.achip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--c)}
+.achip.on{background:color-mix(in srgb,var(--c) 30%,var(--surface));border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
+.achip .adel{margin-left:2px;font-size:11px;opacity:.7;cursor:pointer}
+.achip .adel:hover{opacity:1;color:var(--miss)}
+.achip .aname{cursor:text;border-bottom:1px dashed color-mix(in srgb,var(--ink) 40%,transparent)}
+.achip .arename{width:110px;padding:1px 4px;font-size:13px}
+.anew input{width:130px;padding:5px 12px;border-radius:999px;font-size:13px;border:1px dashed var(--line);background:transparent}
+.aedit{padding:4px 10px;font-size:12px;border-radius:999px}
+#pop #fpArea,#pop #actAreaSel{width:100%}
+.areastats{margin-top:14px}
+.arows{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.arow{display:grid;grid-template-columns:minmax(120px,190px) 1fr auto;grid-template-rows:auto auto;gap:3px 14px;align-items:center}
+.arow .an{display:flex;align-items:center;gap:8px;min-width:0}
+.arow .an strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .an i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--c)}
+.arow .abar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.arow .abar span{display:block;height:100%;border-radius:5px;background:var(--c)}
+.arow .at{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;font-family:var(--mono);min-width:112px}
+.arow .at small{color:var(--muted);font-size:11px;min-width:30px;text-align:right}
+.arow .am{grid-column:1 / -1;font-size:12px;color:var(--muted);padding-left:18px}
+@media (max-width:600px){.arow{grid-template-columns:1fr auto}.arow .abar{grid-column:1 / -1;grid-row:2}.arow .am{grid-row:3}}
 </style>
 </head>
 <body>
@@ -713,6 +739,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
       </select>
     </div>
     <div id="trend"></div>
+    <div id="areaStats" class="areastats"></div>
   </section>
 
   <section class="planbox" id="insBox" aria-labelledby="insTitle">
@@ -739,6 +766,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
         <div class="flowtimer" id="flowTimer" aria-live="off">Not in flow</div>
         <div class="note" id="flowSub"></div>
         <div class="flowmotto" id="flowMotto" aria-live="polite"></div>
+        <div class="areapick" id="areaPick" role="radiogroup" aria-label="Focus area"></div>
       </div>
       <div class="flowctl">
         <div class="nav">
@@ -1067,6 +1095,7 @@ function loadLocal(){
       if(v && Array.isArray(v.templates) && v.templates.length){ state.templates = v.templates; state.defaultTpl = v.defaultTpl || v.templates[0].id; state.tplU = v.tplU || 0; }
       if(v && v.sleepTarget) state.sleepTarget = v.sleepTarget;
       if(v && v.focusV) state.focusV = v.focusV;
+      if(v && Array.isArray(v.areas)) state.areas = v.areas;
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
       if(v && v.live) state.live = v.live;
@@ -1095,7 +1124,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -1132,7 +1161,7 @@ function applyRemote(key, body){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
     backupTemplates();
-    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; return true;
+    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
   }
   if(key === 'life'){
     if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
@@ -2332,15 +2361,15 @@ function debounced(name){ const n = Date.now(); if(n - (lastKey[name]||0) < 500)
 function flowStart(){
   if(isRunning()) return;
   askNotify();
-  state.live = {start: Date.now()}; saveDoc('flowlive', state.live);
-  notifyUser('⚡ Flow started', 'Started at ' + fmt12(nowMin()) + '. Flow today so far: ' + fmtHMS(flowSecs(todayKey())));
+  const a = curArea(); state.live = {start: Date.now(), ...(a ? {a} : {})}; saveDoc('flowlive', state.live);
+  notifyUser('⚡ Flow started' + (a ? ' · ' + areaName(a) : ''), 'Started at ' + fmt12(nowMin()) + '. Flow today so far: ' + fmtHMS(flowSecs(todayKey())));
   renderFlow(); render();
 }
 function flowEnd(){
   if(!isRunning()) return;
   const segs = splitByDay(state.live.start, Date.now()); let total = 0;
   segs.forEach(sg => { if(sg.dur < 1) return; total += sg.dur;
-    const d = editDay(sg.k); d.flows = (d.flows||[]).concat([{id:newId('f'), s:Math.round(sg.s), dur:Math.round(sg.dur)}]); putDay(sg.k, d); });
+    const d = editDay(sg.k); d.flows = (d.flows||[]).concat([{id:newId('f'), s:Math.round(sg.s), dur:Math.round(sg.dur), ...areaTag(state.live.a)}]); putDay(sg.k, d); });
   state.live = {start: null}; saveDoc('flowlive', state.live);
   notifyUser('Flow ended', 'This session: ' + fmtDur(total) + '. Flow today: ' + fmtHMS(flowSecs(todayKey())));
   renderFlow(); render(); renderTrend();
@@ -2370,9 +2399,9 @@ function deleteBlock(k, id){
   d.ev = (d.ev||[]).filter(e => !(e.t >= f.s && e.t <= f.s + f.dur));   // its distractions and wins go with it
   putDay(k, d); closePop(); renderFlow(); render(); renderTrend();
 }
-function addBlockManually(k, hhmm, mins){
+function addBlockManually(k, hhmm, mins, area){
   const d = editDay(k);
-  d.flows = (d.flows||[]).concat([{id:newId('f'), s:toMin(hhmm)*60, dur:Math.round(mins*60)}]).sort((a,b)=>a.s-b.s);
+  d.flows = (d.flows||[]).concat([{id:newId('f'), s:toMin(hhmm)*60, dur:Math.round(mins*60), ...areaTag(area)}]).sort((a,b)=>a.s-b.s);
   putDay(k, d); renderFlow(); render(); renderTrend();
 }
 
@@ -2381,7 +2410,8 @@ function renderFlow(){
   const tEl = document.getElementById('flowTimer');
   tEl.textContent = run ? fmtHMS((Date.now() - state.live.start)/1000) : 'Not in flow';
   tEl.classList.toggle('on', run);
-  document.getElementById('flowSub').textContent = run ? 'In flow since ' + new Date(state.live.start).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : 'Start a session when you begin focused work.';
+  document.getElementById('flowSub').textContent = run ? 'In flow since ' + new Date(state.live.start).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) + ' · ' + areaName(state.live.a) : 'Pick a focus area, then start a session when you begin focused work.';
+  renderAreaPick();
   const mEl = document.getElementById('flowMotto'), mt = flowMotto();
   if(mEl.textContent !== mt){ mEl.textContent = mt; mEl.classList.remove('pop'); void mEl.offsetWidth; if(mt) mEl.classList.add('pop'); }
   const tg = document.getElementById('flowToggle'); tg.textContent = run ? 'End flow' : 'Start flow'; tg.classList.toggle('stop', run);
@@ -2457,11 +2487,11 @@ function flowBandSVG(k, xs, t0, t1){
   const x0 = xs(t0); let s = '';
   s += `<text x="${x0-22}" y="${FLOW_Y+FLOW_H/2+3}" font-size="9" fill="var(--flow)" opacity=".9">flow</text>`;
   const blocks = flowsFor(k).map(f => ({...f, live:false}));
-  liveSegs().forEach(sg => { if(sg.k===k) blocks.push({id:'live', s:sg.s, dur:sg.dur, live:true}); });
+  liveSegs().forEach(sg => { if(sg.k===k) blocks.push({id:'live', s:sg.s, dur:sg.dur, live:true, ...areaTag(state.live.a)}); });
   blocks.forEach(f => {
     const bx = xs(f.s/60), bw = Math.max(4, xs((f.s+f.dur)/60) - bx), evs = eventsIn(k, f.s, f.dur);
     const nd = evs.filter(e=>e.k==='d').length, nw = evs.length - nd;
-    const tip = `${f.live?'Flow in progress':'Flow'} · ${fmtClock(f.s)} – ${fmtClock(f.s+f.dur)} · ${fmtDur(f.dur)} · ${nd} distraction${nd===1?'':'s'}, ${nw} win${nw===1?'':'s'}`;
+    const tip = `${f.live?'Flow in progress':'Flow'}${f.a ? ' · ' + blockArea(f) : ''} · ${fmtClock(f.s)} – ${fmtClock(f.s+f.dur)} · ${fmtDur(f.dur)} · ${nd} distraction${nd===1?'':'s'}, ${nw} win${nw===1?'':'s'}`;
     s += `<g class="fblk" data-k="${k}" data-f="${esc(f.id)}" tabindex="0" role="button" aria-label="${esc(tip)}"><title>${esc(tip)}</title>`;
     // Each block is inset 1.5px on both sides and outlined in a darker shade of its own colour,
     // so two blocks recorded back to back show a clear gap and edge between them.
@@ -2470,7 +2500,9 @@ function flowBandSVG(k, xs, t0, t1){
     s += `<rect x="${rx+1.5}" y="${FLOW_Y+1.5}" width="${Math.max(0, rw-3)}" height="${FLOW_H/2-1}" rx="3.5" fill="#fff" fill-opacity=".14" pointer-events="none"/>`;
     // time spent: "48 min" when it fits, just the minutes ("9") on a small block, nothing on a sliver
     const tcol = lum(c) > .6 ? '#0B1020' : '#FFFFFF', mins = String(Math.max(1, Math.round(f.dur/60)));
-    if(rw > 64) s += `<text x="${rx+6}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" fill="${tcol}" pointer-events="none">${esc(fmtDur(f.dur))}</text>`;
+    if(f.a) s += `<rect x="${rx+2}" y="${FLOW_Y+FLOW_H-3.5}" width="${Math.max(0, rw-4)}" height="2.5" rx="1.25" fill="${areaColor(f.a)}" pointer-events="none"/>`;   // focus area colour along the bottom
+    const full = f.a ? `${blockArea(f)} · ${fmtDur(f.dur)}` : fmtDur(f.dur), fits = full.length*6.4 + 12 <= rw;
+    if(rw > 64) s += `<text x="${rx+6}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" fill="${tcol}" pointer-events="none">${esc(fits ? full : fmtDur(f.dur))}</text>`;
     else if(rw >= mins.length*7 + 6) s += `<text x="${rx+rw/2}" y="${FLOW_Y+FLOW_H-5}" font-size="11" font-weight="800" text-anchor="middle" fill="${tcol}" pointer-events="none">${mins}</text>`;
     s += '</g>';
     if(f.live){
@@ -2541,6 +2573,7 @@ function openActPop(k, id, atMin, anchor){
   pop.innerHTML = `<h3 id="popTitle">${a ? 'Edit activity' : 'Add to timeline'}</h3>
     <div class="meta">${esc(prettyDate(k))}${a ? ` · ${fmt12(a.s)} – ${fmt12(a.s+a.dur)}` : ''}</div>
     ${a ? '' : `<div class="akind" role="radiogroup" aria-label="What to add"><button type="button" role="radio" aria-checked="true" data-akind="act" class="on">Activity</button><button type="button" role="radio" aria-checked="false" data-akind="flow">⚡ Flow block</button></div>`}
+    ${a ? '' : `<div id="actArea" hidden><label for="actAreaSel">Focus area</label><select id="actAreaSel">${areaOptions(curArea())}</select></div>`}
     <div id="actWhat"><label for="actName">What</label>
     <input id="actName" list="actNameList" placeholder="Shopping, Doctor, Family visit…" value="${a ? esc(a.name) : ''}" autocomplete="off">
     <datalist id="actNameList">${actNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
@@ -2567,7 +2600,7 @@ function saveAct(){
   const dur = Math.max(0, (+document.getElementById('actH').value || 0)*60 + (+document.getElementById('actM').value || 0));
   if(!dur){ document.getElementById('actM').focus(); return; }
   const t = document.getElementById('actStart').value;
-  if(kind === 'flow'){ pop.classList.remove('open'); popCtx = null; addBlockManually(k, t || toHHMM(atMin % 1440), dur); return; }
+  if(kind === 'flow'){ pop.classList.remove('open'); popCtx = null; addBlockManually(k, t || toHHMM(atMin % 1440), dur, document.getElementById('actAreaSel').value || null); return; }
   let s = t ? toMin(t) : atMin;
   if(atMin >= 1440 && s < 720) s += 1440;      // clicked after midnight: keep it on this day
   const d = editDay(k); d.acts = (d.acts || []).slice();
@@ -2580,7 +2613,7 @@ pop.addEventListener('click', ev => {
   const kb = ev.target.closest('[data-akind]');
   if(kb){ popCtx.kind = kb.dataset.akind; const fl = popCtx.kind === 'flow';
     pop.querySelectorAll('[data-akind]').forEach(x => { x.classList.toggle('on', x === kb); x.setAttribute('aria-checked', x === kb); });
-    document.getElementById('actWhat').hidden = fl; document.getElementById('actSave').textContent = fl ? 'Add flow block' : 'Add activity';
+    document.getElementById('actWhat').hidden = fl; document.getElementById('actArea').hidden = !fl; document.getElementById('actSave').textContent = fl ? 'Add flow block' : 'Add activity';
     if(!fl) document.getElementById('actName').focus(); return; }
   const c = ev.target.closest('[data-dur]');
   if(c){ const m = +c.dataset.dur; document.getElementById('actH').value = Math.floor(m/60); document.getElementById('actM').value = m%60;
@@ -2601,6 +2634,7 @@ function openFlowPop(k, id, anchor){
   pop.innerHTML = `<h3 id="popTitle">${live?'Flow in progress':'Flow block'}</h3>
     <div class="meta">${fmtClock(f.s)} – ${live?'now':fmtClock(f.s+f.dur)} · ${fmtDur(f.dur)} · ${esc(prettyDate(k))}<br>${nd} distraction${nd===1?'':'s'} · ${nw} win${nw===1?'':'s'}</div>
     ${list ? `<ul class="evlist">${list}</ul>` : ''}
+    <label for="fpArea">Focus area</label><select id="fpArea">${areaOptions(live ? state.live.a : f.a)}</select>
     <div class="grid">
       ${live ? '<button data-fa="end" class="b-ok">End flow</button>' : '<button data-fa="del" class="b-miss">Delete block</button>'}
       <button data-fa="close">Close</button>
@@ -2613,6 +2647,13 @@ function openFlowPop(k, id, anchor){
   pop.style.left = left+'px'; pop.style.top = top+'px';
   pop.querySelector('button').focus();
 }
+pop.addEventListener('change', ev => {
+  if(ev.target.id !== 'fpArea' || !popCtx || !popCtx.flow) return;
+  const {k, flow} = popCtx, a = ev.target.value || null;
+  if(flow === 'live'){ setLiveArea(a); return; }
+  const d = editDay(k), f = (d.flows||[]).find(x => x.id === flow); if(!f) return;
+  delete f.a; delete f.an; Object.assign(f, areaTag(a)); putDay(k, d); render(); renderTrend();
+});
 pop.addEventListener('click', ev => {
   const b = ev.target.closest('[data-fa]'); if(!b || !popCtx || !popCtx.flow) return;
   const {k, flow} = popCtx;
@@ -2621,6 +2662,79 @@ pop.addEventListener('click', ev => {
   else if(b.dataset.fa === 'del') armOrRun(b, 'Click again to delete', () => deleteBlock(k, flow));
 });
 
+/* ---------- focus areas: what a flow session was for (Project work, Calculus…) ----------
+   Defined in the Flow mode panel, synced with the templates. A session without one counts as General.
+   Each block stores the area's id and its name at the time, so a deleted area still shows in history. */
+const AREA_COLORS = ['#F2A541','#4FC3A1','#E86A92','#5DA9E9','#B48EF0','#E9C46A','#6CC66C','#F07F5A','#4DD0E1','#C792EA'];
+const AREA_SEL_KEY = 'daytracks.area';
+let areaEdit = false;
+const areas = () => state.areas || (state.areas = []);
+const areaById = id => areas().find(a => a.id === id);
+function areaName(id){ const a = id && areaById(id); return a ? a.name : 'General'; }
+function blockArea(f){ const a = f.a && areaById(f.a); return a ? a.name : (f.an || 'General'); }
+function areaColor(id){ const a = id && areaById(id); if(!a) return 'var(--muted)'; return a.c || AREA_COLORS[areas().indexOf(a) % AREA_COLORS.length]; }
+const areaTag = id => { const a = id && areaById(id); return a ? {a: a.id, an: a.name} : {}; };
+function curArea(){ try{ const v = localStorage.getItem(AREA_SEL_KEY); return v && areaById(v) ? v : null; }catch(e){ return null; } }
+function setCurArea(id){ try{ id ? localStorage.setItem(AREA_SEL_KEY, id) : localStorage.removeItem(AREA_SEL_KEY); }catch(e){} }
+function setLiveArea(id){ if(!isRunning()) return; state.live = {...state.live}; if(id) state.live.a = id; else delete state.live.a; saveDoc('flowlive', state.live); renderFlow(); render(); }
+function areaOptions(sel){ return `<option value="">General</option>` + areas().map(a => `<option value="${esc(a.id)}"${a.id === sel ? ' selected' : ''}>${esc(a.name)}</option>`).join(''); }
+function renderAreaPick(){
+  const el = document.getElementById('areaPick'); if(!el) return;
+  if(el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't redraw while typing
+  const sel = isRunning() ? (state.live.a || null) : curArea();
+  const chip = (id, name, c) => `<button type="button" role="radio" aria-checked="${sel === id}" class="achip${sel === id ? ' on' : ''}" data-area="${id || ''}" style="--c:${c}">${areaEdit && id ? `<span class="aname" data-ren="${esc(id)}" title="Click to rename">${esc(name)}</span><span class="adel" data-adel="${esc(id)}" title="Delete ${esc(name)}" aria-label="Delete ${esc(name)}">✕</span>` : esc(name)}</button>`;
+  el.innerHTML = `<span class="alabel">Focus area</span>` + chip(null, 'General', 'var(--muted)') + areas().map(a => chip(a.id, a.name, areaColor(a.id))).join('')
+    + `<span class="anew"><input id="areaNew" placeholder="＋ New area" aria-label="New focus area" maxlength="40"></span>`
+    + (areas().length ? `<button type="button" class="aedit" data-aedit="1">${areaEdit ? 'Done' : 'Edit'}</button>` : '');
+}
+document.getElementById('areaPick').addEventListener('click', ev => {
+  if(ev.target.closest('[data-aedit]')){ areaEdit = !areaEdit; renderAreaPick(); return; }
+  const del = ev.target.closest('[data-adel]');
+  if(del){ const a = areaById(del.dataset.adel); if(!a) return;
+    armOrRun(del, '✕?', () => { state.areas = areas().filter(x => x.id !== a.id); if(curArea() === a.id) setCurArea(null); saveDoc('templates'); renderAreaPick(); render(); renderTrend(); }); ev.stopPropagation(); return; }
+  const ren = ev.target.closest('[data-ren]');
+  if(ren){ const a = areaById(ren.dataset.ren); const inp = document.createElement('input'); inp.value = a.name; inp.className = 'arename'; inp.maxLength = 40;
+    ren.replaceWith(inp); inp.focus(); inp.select();
+    const done = ok => { if(ok && inp.value.trim()){ a.name = inp.value.trim(); saveDoc('templates'); } inp.blur(); renderAreaPick(); render(); renderTrend(); };
+    inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); done(true); } else if(e.key === 'Escape') done(false); });
+    inp.addEventListener('blur', () => setTimeout(() => { if(document.activeElement !== inp) done(true); }, 0), {once: true});
+    ev.stopPropagation(); return; }
+  const b = ev.target.closest('[data-area]'); if(!b || areaEdit) return;
+  const id = b.dataset.area || null; setCurArea(id); if(isRunning()) setLiveArea(id); else renderAreaPick();
+});
+document.getElementById('areaPick').addEventListener('keydown', ev => {
+  if(ev.target.id !== 'areaNew' || ev.key !== 'Enter') return; ev.preventDefault();
+  const name = ev.target.value.trim(); if(!name) return;
+  let a = areas().find(x => x.name.toLowerCase() === name.toLowerCase());
+  if(!a){ a = {id: newId('ar'), name, c: AREA_COLORS[areas().length % AREA_COLORS.length]}; areas().push(a); saveDoc('templates'); }
+  ev.target.value = ''; ev.target.blur(); setCurArea(a.id); if(isRunning()) setLiveArea(a.id); else renderAreaPick();
+});
+// keys of the days in the chart's range
+function rangeKeys(mode){
+  const tk = todayKey(), n = {today: 1, '7d': 7, '30d': 30, '3m': 91, year: 365}[mode];
+  if(n) return Array.from({length: n}, (_, i) => addDays(tk, -i));
+  const y = fromKey(tk).getFullYear(), out = []; for(let k = tk; fromKey(k).getFullYear() === y; k = addDays(k, -1)) out.push(k); return out;
+}
+function renderAreaStats(mode){
+  const el = document.getElementById('areaStats'); if(!el) return;
+  const keys = new Set(rangeKeys(mode)), by = new Map(), allBy = new Map();
+  const add = (m, key, name, color, f, k) => { const g = m.get(key) || {name, color, secs: 0, n: 0, longest: 0, last: null, days: new Set()};
+    g.secs += f.dur; g.n++; g.longest = Math.max(g.longest, f.dur); if(!g.last || k > g.last) g.last = k; g.days.add(k); m.set(key, g); };
+  const each = (k, f) => { const key = f.a && areaById(f.a) ? f.a : (f.an ? 'n:' + f.an : ''), name = blockArea(f), color = f.a && areaById(f.a) ? areaColor(f.a) : 'var(--muted)';
+    add(allBy, key, name, color, f, k); if(keys.has(k)) add(by, key, name, color, f, k); };
+  Object.keys(state.days).forEach(k => flowsFor(k).forEach(f => each(k, f)));
+  liveSegs().forEach(sg => each(sg.k, {...sg, ...areaTag(state.live.a)}));
+  const rows = [...by.entries()].sort((a,b) => b[1].secs - a[1].secs), tot = rows.reduce((a, [,g]) => a + g.secs, 0);
+  const label = document.getElementById('trendRange').selectedOptions[0].text.replace(/ \(.*\)/, '').toLowerCase();
+  if(!rows.length){ el.innerHTML = areas().length ? `<p class="note">No flow in ${esc(label)} yet.</p>` : `<p class="note">Tip: add focus areas (like Project work or Calculus) in Flow mode to see where your flow time goes.</p>`; return; }
+  const tk = todayKey(), ago = k => { const d = Math.round((fromKey(tk) - fromKey(k))/864e5); return d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago'; };
+  el.innerHTML = `<h3 class="rech">By focus area · ${esc(label)}</h3>
+    <div class="arows">${rows.map(([key, g]) => { const all = allBy.get(key), pct = tot ? g.secs/tot*100 : 0;
+      return `<div class="arow" style="--c:${g.color}"><div class="an"><i></i><strong>${esc(g.name)}</strong></div>
+        <div class="abar" title="${Math.round(pct)}% of your flow in this range"><span style="width:${pct}%"></span></div>
+        <div class="at"><b>${fmtHM(g.secs/60)}</b><small>${Math.round(pct)}%</small></div>
+        <div class="am">${g.n} session${g.n === 1 ? '' : 's'} · avg ${fmtHM(g.secs/g.n/60)} · longest ${fmtHM(g.longest/60)}${mode !== 'today' ? ` · on ${g.days.size} day${g.days.size === 1 ? '' : 's'}` : ''} · last ${ago(all.last)} · all time ${fmtHM(all.secs/60)}</div></div>`; }).join('')}</div>`;
+}
 /* flow trend chart */
 function trendData(mode){
   const tk = todayKey(), today = fromKey(tk);
@@ -2679,6 +2793,7 @@ function renderTrend(){
   if(!bars.some(b=>b.v)) s += `<text x="${ml+pw/2}" y="${mt+ph/2}" font-size="14" text-anchor="middle" fill="var(--muted)">No flow logged in this range yet. Start a session, or click the plan line to add a block.</text>`;
   s += `<line x1="${ml}" y1="${base}" x2="${Wd-mr}" y2="${base}" stroke="var(--plan)"/></svg>`;
   document.getElementById('trend').innerHTML = s;
+  renderAreaStats(mode);
 }
 
 document.getElementById('flowToggle').onclick = flowToggle;
@@ -3308,7 +3423,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.20.1';
+const APP_VERSION = '2026.12.20.2';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
