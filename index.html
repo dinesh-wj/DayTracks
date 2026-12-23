@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Day Tracks</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -679,7 +681,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
   <div class="top">
     <div>
       <div class="brand">
-        <svg class="logo" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6E7CFF"/><stop offset="1" stop-color="#21B9A8"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#lg)"/><path d="M8 17 H36" stroke="rgba(255,255,255,.45)" stroke-width="2.6" stroke-linecap="round"/><path d="M8 17 C14 17 14 17 17 17 C21 17 21 27 25 27 C29 27 29 17 36 17" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="17" cy="17" r="3" fill="#fff"/><circle cx="25" cy="27" r="3" fill="#FFD27A"/><circle cx="36" cy="17" r="3" fill="#fff"/><rect x="8" y="32" width="16" height="4" rx="2" fill="rgba(255,255,255,.85)"/><rect x="26" y="32" width="10" height="4" rx="2" fill="rgba(255,255,255,.55)"/></svg>
+        <img class="logo" src="icon.svg" width="44" height="44" alt="">
         <h1>Day Tracks <span class="ver" id="verTag"></span></h1>
       </div>
       <p class="sub">Your day as a line of milestones. Log each one as you start it and see exactly where the day drifted.</p>
@@ -841,7 +843,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <details class="addflow" id="pasteBox">
       <summary>Paste a list of milestones</summary>
       <p class="note">One per line: a start time, then the name. 24-hour (<code>06:30 Focus 1</code>) or AM/PM (<code>6:30 AM Focus 1</code>) both work. This replaces the milestones in the template you’re editing; check them below, then press Save template.</p>
-      <textarea id="pasteText" rows="8" placeholder="06:30 Focus 1&#10;07:30 Meditation&#10;07:40 Rest"></textarea>
+      <textarea id="pasteText" rows="8" placeholder="06:30 Focus 1&#10;07:30 Meds&#10;07:40 Rx"></textarea>
       <div class="nav"><button id="pasteApply" class="primary">Use this list</button><span class="note" id="pasteMsg" aria-live="polite"></span></div>
     </details>
     <div class="planbar">
@@ -1019,7 +1021,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 <div class="toast" id="toast" role="alert" hidden></div>
 <dialog id="genDlg" aria-labelledby="genTitle">
   <form method="dialog" class="gen">
-    <h3 id="genTitle">✨ Generate a Focus · Meditation · Rx rhythm</h3>
+    <h3 id="genTitle">✨ Generate a Focus · Meds · Rx rhythm</h3>
     <p class="note">Replaces today’s events from the start time until Sleep (your template isn’t changed). List everything else with a length, or a fixed time, separated by commas.</p>
     <label for="genSpec">Also fit in</label>
     <textarea id="genSpec" rows="2" spellcheck="false" placeholder="Lunch: 30min, Dinner: 30min, Workout: 1hr, Wind down: 11:00pm"></textarea>
@@ -1027,7 +1029,7 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
     <div class="grow">
       <label>Start <input type="time" id="genStart"></label>
       <label>Focus <input type="number" id="genF" min="15" max="180" step="5"> min</label>
-      <label>Meditation <input type="number" id="genM" min="0" max="60" step="5"> min</label>
+      <label>Meds <input type="number" id="genM" min="0" max="60" step="5"> min</label>
       <label>Rx <input type="number" id="genR" min="0" max="60" step="5"> min</label>
     </div>
     <div id="genSum" class="gsum"></div>
@@ -1047,7 +1049,7 @@ const ROW_H = 188, PLAN_Y = 50, MISS_Y = 112;   // missed lane sits low enough t
 const LS_KEY = 'daytracks.v1';
 
 const DEFAULT_PLAN = [
-  ['04:30','Wake up'],['04:45','Focus 1'],['05:45','Yoga'],['06:30','Meditation'],
+  ['04:30','Wake up'],['04:45','Focus 1'],['05:45','Yoga'],['06:30','Meds'],
   ['07:00','Focus 2'],['08:00','Breakfast'],['09:00','Deep focus'],['12:30','Lunch'],
   ['13:30','Afternoon work'],['17:00','Walk / exercise'],['18:30','Dinner'],
   ['19:30','Family & reading'],['21:00','Wind down'],['21:30','Sleep']
@@ -1096,6 +1098,7 @@ function loadLocal(){
       if(v && Array.isArray(v.templates) && v.templates.length){ state.templates = v.templates; state.defaultTpl = v.defaultTpl || v.templates[0].id; state.tplU = v.tplU || 0; }
       if(v && v.sleepTarget) state.sleepTarget = v.sleepTarget;
       if(v && v.focusV) state.focusV = v.focusV;
+      if(v && v.medsV) state.medsV = v.medsV;
       if(v && Array.isArray(v.areas)) state.areas = v.areas;
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
@@ -1125,7 +1128,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, medsV: state.medsV || 0, areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -1156,13 +1159,23 @@ function migrateFocus(){
   Object.keys(state.days).forEach(k => { const d = state.days[k]; if(k < tk || !d || !Array.isArray(d.plan)) return; const [np, ch] = fix(d.plan); if(ch){ d.plan = np; saveDoc('d-' + k, d); } });
   state.focusV = 1; saveDoc('templates'); return true;
 }
+// One-time rename: "Meditation" → "Meds" (and "Meditation 2" → "Meds 2") in every template and in today's and later plans.
+function migrateMeds(){
+  if(state.medsV) return false;
+  const ren = n => (n || '').replace(/^meditation(\s*\d+)?$/i, (m, d) => 'Meds' + (d || ''));
+  const fix = items => { let ch = false; const out = (items || []).map(it => { const nn = ren(it.name); if(nn !== it.name){ ch = true; return {...it, name: nn}; } return it; }); return [out, ch]; };
+  state.templates.forEach(t => { t.items = fix(t.items)[0]; });
+  const tk = todayKey();
+  Object.keys(state.days).forEach(k => { const d = state.days[k]; if(k < tk || !d || !Array.isArray(d.plan)) return; const [np, ch] = fix(d.plan); if(ch){ d.plan = np; saveDoc('d-' + k, d); } });
+  state.medsV = 1; saveDoc('templates'); return true;
+}
 function applyRemote(key, body){
   if(!body || pending.has(key)) return false;
   if(key === 'templates'){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
     backupTemplates();
-    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
+    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(body.medsV) state.medsV = body.medsV; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
   }
   if(key === 'life'){
     if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
@@ -1197,6 +1210,7 @@ async function pull(){
     if(has.has('flowlive')){ pending.delete('flowlive'); if(state.live) state.live._u = 0; } }
   data.forEach(r => { remote.add(r.key); if(applyRemote(r.key, r.body)) changed = true; });
   if(migrateFocus()) changed = true;
+  if(migrateMeds()) changed = true;
   // Anything on this device that's newer than (or missing from) the server gets pushed up.
   const byKey = Object.fromEntries(data.map(r => [r.key, r.body]));
   // Data saved by the older single-plan version becomes the Default template.
@@ -1388,7 +1402,7 @@ function segTag(name){
   const k = kindOf(name), n = k.toLowerCase();
   if(/workout|gym|exercise/.test(n)) return k;
   if(/^focus$/.test(n)) return 'F';
-  if(/medit/.test(n)) return 'M';
+  if(/medit|^meds?$/.test(n)) return 'M';
   if(/^(rest|break)$|^rest\b/.test(n)) return 'R';
   if(/^rx$/.test(n)) return 'Rx';
   return k;
@@ -1768,7 +1782,7 @@ function genRhythm(o){
       }
       push(`Focus ${++n}`, Math.min(o.F, room)); phase = o.M ? 'M' : 'R'; continue;
     }
-    if(phase === 'M'){ push('Meditation', Math.min(o.M, limit - t)); phase = 'R'; continue; }
+    if(phase === 'M'){ push('Meds', Math.min(o.M, limit - t)); phase = 'R'; continue; }
     // Rx, unless a meal or workout comes next anyway
     const soon = flex.find(f => f.pref <= t + 40 && t + f.dur <= limit) || (fx.length && fx[0].at - t <= o.R + 5);
     if(!soon && o.R) push('Rx', Math.min(o.R, limit - t));
@@ -2035,12 +2049,12 @@ try{ const pm = localStorage.getItem('daytracks.push'); if(pm) document.getEleme
 document.getElementById('pushMode').addEventListener('change', ev => { try{ localStorage.setItem('daytracks.push', ev.target.checked ? 'on' : 'off'); }catch(e){} });
 // Colour per kind of milestone, so the same kind looks the same everywhere in the editor.
 // "Focus 3" → Focus. Older days named these blocks "Work", so they count as Focus too.
-function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^work( block)?$/i.test(k) ? 'Focus' : k; }
+function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^work( block)?$/i.test(k) ? 'Focus' : /^meditation$/i.test(k) ? 'Meds' : k; }   // older names count with the new ones
 function kindColor(k){
   const n = k.toLowerCase();
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
   if(/focus|work|study|deep|guitar|music|piano|practi|code|coding|writ|learn|read/.test(n)) return '#5B6CF0';   // anything you do with focus
-  if(/medit|breath|pray/.test(n)) return '#A15BDB';
+  if(/medit|^meds?\b|breath|pray/.test(n)) return '#A15BDB';
   if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
   if(/rest|break|nap|walk|relax|^rx\b/.test(n)) return '#1FA898';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
@@ -2351,7 +2365,7 @@ function notifyUser(title, body, tag, extra){
   try{
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     // A notification that reuses an earlier one's tag silently replaces it (no pop-up), so every alert gets its own tag.
-    const opts = {body, tag: (tag || 'daytracks') + '-' + Date.now(), icon: 'icon-192.png', badge: 'icon-192.png', renotify: true, silent: alertSound === 'off', ...(extra || {})};
+    const opts = {body, tag: (tag || 'daytracks') + '-' + Date.now(), icon: 'icon-192.png?v=2', badge: 'icon-192.png?v=2', renotify: true, silent: alertSound === 'off', ...(extra || {})};
     // buttons (actions) only work through the service worker; a plain notification refuses them
     const direct = () => { try{ const o = {...opts}; delete o.actions; const n = new Notification(title, o); n.onclick = () => { window.focus(); n.close(); }; }catch(e){} };
     // through the service worker when it's running (required on iPhone/Android), otherwise directly
@@ -3438,7 +3452,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.23.1';
+const APP_VERSION = '2026.12.23.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3566,11 +3580,29 @@ function chime(which){
 { const sel = document.getElementById('alertSound'); sel.value = SOUNDS[alertSound] ? alertSound : 'bowl';
   sel.addEventListener('change', () => { alertSound = sel.value; try{ localStorage.setItem(SOUND_KEY, alertSound); }catch(e){} chime(); }); }
 let titleTimer = null; const baseTitle = document.title;
+const NET_SVG = '<svg viewBox="0 0 40 40" width="34" height="34"><g stroke="rgba(255,255,255,.55)" stroke-width="1.2"><path d="M6 12L16 8M6 12L16 18M6 12L16 26M6 24L16 18M6 24L16 26M6 24L16 33M16 8L26 12M16 18L26 12M16 18L26 22M16 26L26 22M16 26L26 31M16 33L26 31M26 12L34 17M26 22L34 17M26 22L34 25M26 31L34 25"/></g><g stroke="#fff" stroke-width="2"><path d="M6 12L16 18L26 12L34 17"/></g><g fill="#fff"><circle cx="6" cy="12" r="2.6"/><circle cx="16" cy="18" r="2.6"/><circle cx="26" cy="12" r="2.6"/><circle cx="34" cy="17" r="2.6"/></g><g fill="rgba(255,255,255,.75)"><circle cx="6" cy="24" r="2"/><circle cx="16" cy="8" r="2"/><circle cx="16" cy="26" r="2"/><circle cx="16" cy="33" r="2"/><circle cx="26" cy="22" r="2"/><circle cx="26" cy="31" r="2"/><circle cx="34" cy="25" r="2"/></g></svg>';
 // a fitting emoji for a milestone name
 function kindEmoji(name){
   const n = (name||'').toLowerCase();
-  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit/,'🧘'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'🌿'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit|^meds?\b/,'✳️'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'🌿'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
   const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
+}
+// Meds mark: a glowing neural network: nodes in loose layers, lit connections, a few "firing" nodes
+function drawNet(g, cx, cy, R){
+  const L = [[-.95,[-.55,.05,.6]],[-.32,[-.85,-.3,.25,.8]],[.32,[-.7,-.1,.5,.95]],[.95,[-.4,.4]]];
+  const pts = L.map(([x, ys]) => ys.map(y => [cx + x*R, cy + y*R*0.95]));
+  const fire = new Set(['0-1','1-2','2-0','3-1','1-0']);
+  g.save(); g.lineCap = 'round';
+  for(let i = 0; i < pts.length - 1; i++) pts[i].forEach((a, ai) => pts[i+1].forEach((b, bi) => {
+    const hot = fire.has(i+'-'+ai) && fire.has((i+1)+'-'+bi);
+    const gr = g.createLinearGradient(a[0], a[1], b[0], b[1]); gr.addColorStop(0, hot ? 'rgba(0,214,201,.95)' : 'rgba(140,160,255,.28)'); gr.addColorStop(1, hot ? 'rgba(180,110,255,.95)' : 'rgba(140,160,255,.18)');
+    g.strokeStyle = gr; g.lineWidth = hot ? R*0.05 : R*0.025; g.shadowColor = hot ? 'rgba(120,180,255,.9)' : 'transparent'; g.shadowBlur = hot ? R*0.25 : 0;
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }));
+  pts.forEach((layer, i) => layer.forEach((p, j) => { const hot = fire.has(i+'-'+j), r = R*(hot ? 0.13 : 0.09);
+    g.shadowColor = hot ? 'rgba(0,214,201,1)' : 'rgba(140,160,255,.6)'; g.shadowBlur = hot ? R*0.45 : R*0.15;
+    const rg = g.createRadialGradient(p[0]-r*.3, p[1]-r*.3, 0, p[0], p[1], r); rg.addColorStop(0, '#fff'); rg.addColorStop(1, hot ? '#3FE0D0' : '#8C9BFF');
+    g.fillStyle = rg; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI*2); g.fill(); }));
+  g.restore();
 }
 // A picture for the notification (Windows and Android show it as a large banner): milestone, start time,
 // how far through today's plan you are, and the time left until Wind down.
@@ -3581,7 +3613,7 @@ function notifImage(o){
     const glow = (x, y, r, col) => { const rg = g.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, 720, 300); };
     glow(110, 60, 260, 'rgba(110,124,255,.55)'); glow(660, 280, 260, 'rgba(255,46,170,.35)'); glow(640, 20, 200, 'rgba(33,185,168,.3)');
     const F = '"Segoe UI", system-ui, -apple-system, sans-serif';
-    g.font = `84px ${F}`; g.textBaseline = 'middle'; g.fillText(o.emoji, 40, 110);
+    g.textBaseline = 'middle'; if(o.emoji === '✳️') drawNet(g, 86, 112, 52); else { g.font = `84px ${F}`; g.fillText(o.emoji, 40, 110); }   // Meds: a glowing network instead of an emoji
     g.fillStyle = 'rgba(255,255,255,.7)'; g.font = `600 22px ${F}`; g.fillText(o.kicker.toUpperCase(), 160, 70);
     g.fillStyle = '#fff'; g.font = `800 52px ${F}`; let nm = o.name; while(g.measureText(nm).width > 520 && nm.length > 3) nm = nm.slice(0, -2); if(nm !== o.name) nm += '…'; g.fillText(nm, 158, 122);
     // progress through today's plan
@@ -3605,7 +3637,7 @@ function fireAlert(title, body, meta){
   notifyUser(`${meta.emoji || '⏰'} ${title}`, body, 'daytracks-next', extra);
   chime();
   const t = document.getElementById('toast');
-  t.innerHTML = `<div class="tico" aria-hidden="true">${meta.emoji || '⏰'}</div>
+  t.innerHTML = `<div class="tico" aria-hidden="true">${meta.emoji === '✳️' ? NET_SVG : (meta.emoji || '⏰')}</div>
     <div class="tbody">${meta.kicker ? `<div class="tkick">${esc(meta.kicker)}</div>` : ''}<strong>${esc(title)}</strong><div class="note">${esc(body)}</div>
       ${(meta.chips||[]).length ? `<div class="tchips">${meta.chips.map(c => `<span class="tchip ${c.cls||''}">${esc(c.t)}</span>`).join('')}</div>` : ''}
       <div class="tacts">${meta.id ? `<button class="primary" data-tact="start">▶ Started now</button><button data-tact="snooze">Snooze 5 min</button>` : ''}<button data-tclose="1">${meta.id ? 'Dismiss' : 'OK'}</button></div></div>
