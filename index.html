@@ -2814,11 +2814,12 @@ document.addEventListener('keydown', ev => {
   else if(ev.code === 'NumpadDivide' || ev.key === '/'){ ev.preventDefault(); logEvent('d'); }
   else if(ev.code === 'NumpadMultiply' || ev.key === '*'){ ev.preventDefault(); logEvent('w'); }
 });
-// F = Fit day, R = Reset zoom, on the Flow & timeline view, when you're not typing
+// T = go to Flow & timeline (from anywhere); F = Fit day, R = Reset zoom (on that view); never while typing
 document.addEventListener('keydown', ev => {
   if(ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat) return;
   const t = ev.target; if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   if(document.querySelector('dialog[open]') || (typeof popCtx !== 'undefined' && popCtx)) return;
+  if(ev.key.toLowerCase() === 't'){ ev.preventDefault(); showView('flow-timeline', true); window.scrollTo({top: 0}); return; }   // T: go to Flow & timeline
   const tl = document.querySelector('.fsub[data-fsub="timeline"]'); if(!tl || tl.offsetParent === null) return;
   const k = ev.key.toLowerCase(), btn = k === 'f' ? document.getElementById('zFit') : k === 'r' ? document.getElementById('zAuto') : null;
   if(btn && !btn.disabled){ ev.preventDefault(); btn.click(); }
@@ -3437,7 +3438,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.20.4';
+const APP_VERSION = '2026.12.23.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
