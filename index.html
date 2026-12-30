@@ -1780,7 +1780,7 @@ function genRhythm(o){
         if(flex.length && t + flex[0].dur <= limit){ const f = flex.shift(); push(f.name, f.dur); continue; }
         push(o.R ? 'Rx' : 'Free time', limit - t); continue;
       }
-      push(`Focus ${++n}`, Math.min(o.F, room)); phase = o.M ? 'M' : 'R'; continue;
+      push(`F${++n}`, Math.min(o.F, room)); phase = o.M ? 'M' : 'R'; continue;
     }
     if(phase === 'M'){ push('Meds', Math.min(o.M, limit - t)); phase = 'R'; continue; }
     // Rx, unless a meal or workout comes next anyway
@@ -2049,7 +2049,7 @@ try{ const pm = localStorage.getItem('daytracks.push'); if(pm) document.getEleme
 document.getElementById('pushMode').addEventListener('change', ev => { try{ localStorage.setItem('daytracks.push', ev.target.checked ? 'on' : 'off'); }catch(e){} });
 // Colour per kind of milestone, so the same kind looks the same everywhere in the editor.
 // "Focus 3" → Focus. Older days named these blocks "Work", so they count as Focus too.
-function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^work( block)?$/i.test(k) ? 'Focus' : /^meditation$/i.test(k) ? 'Meds' : k; }   // older names count with the new ones
+function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^(work( block)?|f)$/i.test(k) ? 'Focus' : /^meditation$/i.test(k) ? 'Meds' : k; }   // "F3" is Focus too   // older names count with the new ones
 function kindColor(k){
   const n = k.toLowerCase();
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
@@ -3452,7 +3452,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.23.3';
+const APP_VERSION = '2026.12.30.1';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3584,7 +3584,7 @@ const NET_SVG = '<svg viewBox="0 0 40 40" width="34" height="34"><g stroke="rgba
 // a fitting emoji for a milestone name
 function kindEmoji(name){
   const n = (name||'').toLowerCase();
-  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit|^meds?\b/,'✳️'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'🌿'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep/,'🎯']];
+  const map = [[/wake/,'🌅'],[/yoga/,'🧘‍♀️'],[/medit|^meds?\b/,'✳️'],[/workout|gym|run|exercise|angamardana/,'🏋️'],[/break ?fast/,'🥣'],[/lunch/,'🥗'],[/dinner/,'🍽️'],[/wind/,'🌙'],[/sleep|bed/,'😴'],[/rest|break|relax|^rx\b/,'🌿'],[/commute|drive|travel/,'🚗'],[/read/,'📖'],[/walk/,'🚶'],[/guitar|music|piano/,'🎸'],[/focus|work|study|deep|^f\s*\d*$/,'🎯']];
   const m = map.find(([r]) => r.test(n)); return m ? m[1] : '⏰';
 }
 // Meds mark: a glowing neural network: nodes in loose layers, lit connections, a few "firing" nodes
