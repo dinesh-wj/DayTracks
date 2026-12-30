@@ -674,6 +674,14 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .arow .am{grid-column:1 / -1;font-size:12px;color:var(--muted);padding-left:18px}
 @media (max-width:600px){.arow{grid-template-columns:1fr auto}.arow .abar{grid-column:1 / -1;grid-row:2}.arow .am{grid-row:3}}
 .kb{font-family:var(--mono);font-size:10px;padding:0 4px;border:1px solid var(--line);border-radius:4px;margin-left:4px;opacity:.7;background:transparent}
+
+.themehead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#themeSel{appearance:none;-webkit-appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%239AA1B8' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 34px 9px 14px;font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;min-width:220px}
+.themegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
+.tg{display:flex;align-items:center;gap:7px;font-size:13px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 8%,transparent)}
+.tg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tg .tgo{color:var(--muted)}.tg .tga{color:var(--muted);opacity:.6}
+.tg strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -821,6 +829,12 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
   </div>
 
   <div class="fsub" data-fsub="setup">
+  <section class="planbox themebox" aria-labelledby="themeTitle">
+    <div class="themehead"><h2 id="themeTitle">Name theme</h2>
+      <select id="themeSel" aria-label="Name theme"></select></div>
+    <p class="note">Changes only the names you see on the timeline, in alerts and in stats. Your templates keep their real names, and everything works the same.</p>
+    <div class="themegrid" id="themeGrid"></div>
+  </section>
   <section class="planbox" aria-labelledby="planTitle">
     <div class="planhead">
       <h2 id="planTitle">Plan templates</h2>
@@ -1099,6 +1113,7 @@ function loadLocal(){
       if(v && v.sleepTarget) state.sleepTarget = v.sleepTarget;
       if(v && v.focusV) state.focusV = v.focusV;
       if(v && v.medsV) state.medsV = v.medsV;
+      if(v && v.nameTheme) state.nameTheme = v.nameTheme;
       if(v && Array.isArray(v.areas)) state.areas = v.areas;
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
@@ -1128,7 +1143,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, medsV: state.medsV || 0, areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, medsV: state.medsV || 0, nameTheme: state.nameTheme || 'original', areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -1175,7 +1190,7 @@ function applyRemote(key, body){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
     backupTemplates();
-    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(body.medsV) state.medsV = body.medsV; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
+    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(body.medsV) state.medsV = body.medsV; if(body.nameTheme) state.nameTheme = body.nameTheme; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
   }
   if(key === 'life'){
     if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
@@ -1381,7 +1396,7 @@ function rulerSVG(xs, t0, t1){
   const items = [...planFor(todayKey())].sort((a,b)=>toMin(a.t)-toMin(b.t));
   const tiers = []; const placed = [];
   items.forEach(it=>{
-    const x = xs(toMin(it.t)); const w = it.name.length*6.6 + 14;
+    const x = xs(toMin(it.t)); const w = dn(it.name).length*6.6 + 14;
     const cx = Math.min(Math.max(x, L + w/2), W - R - w/2);
     let tier = tiers.findIndex(end => end <= cx - w/2);
     if(tier === -1){ if(tiers.length >= 4) return; tier = tiers.length; tiers.push(0); }   // zoomed out: skip names that don't fit
@@ -1392,7 +1407,7 @@ function rulerSVG(xs, t0, t1){
   for(let h=t0; h<=t1; h+=60){ const x = xs(h); s += `<line x1="${x}" y1="${H-20}" x2="${x}" y2="${H-14}" stroke="var(--line)"/><text x="${x}" y="${H-2}" font-size="11" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)">${hourLbl(h/60)}</text>`; }
   placed.forEach(p=>{ const y = H - 30 - p.tier*17;
     s += `<line x1="${p.x}" y1="${y+4}" x2="${p.x}" y2="${H-20}" stroke="var(--line)" stroke-dasharray="2 2"/>`;
-    s += `<text x="${p.cx}" y="${y}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ink)">${esc(p.it.name)}</text>`; });
+    s += `<text x="${p.cx}" y="${y}" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ink)">${esc(dn(p.it.name))}</text>`; });
   return s + '</svg>';
 }
 
@@ -1400,6 +1415,7 @@ function rulerSVG(xs, t0, t1){
 // with a short tag on it: W for work, M for meditation, R for rest, the full name for the rest (Lunch, Workout…).
 function segTag(name){
   const k = kindOf(name), n = k.toLowerCase();
+  if(nameTheme() !== 'original'){ const t = dk(k); return t !== k ? t : k; }   // themed: the theme's word (first letter when it's tight)
   if(/workout|gym|exercise/.test(n)) return k;
   if(/^focus$/.test(n)) return 'F';
   if(/medit|^meds?$/.test(n)) return 'M';
@@ -1412,7 +1428,7 @@ function planSegsSVG(plan, xs){
   for(let i = 0; i < its.length - 1; i++){
     const a = xs(toMin(its[i].t)), b = xs(toMin(its[i+1].t)); if(b - a < 2) continue;
     const c = kindColor(kindOf(its[i].name));
-    s += `<line x1="${a}" y1="${PLAN_Y}" x2="${b}" y2="${PLAN_Y}" stroke="${c}" stroke-width="5" stroke-opacity=".9"><title>${esc(its[i].name)} · ${fmt12(toMin(its[i].t))} – ${fmt12(toMin(its[i+1].t))}</title></line>`;
+    s += `<line x1="${a}" y1="${PLAN_Y}" x2="${b}" y2="${PLAN_Y}" stroke="${c}" stroke-width="5" stroke-opacity=".9"><title>${esc(dn(its[i].name))} · ${fmt12(toMin(its[i].t))} – ${fmt12(toMin(its[i+1].t))}</title></line>`;
     // tag: full text if it fits between the two dots, else its first letter, else nothing
     const room = b - a - 16; let t = segTag(its[i].name);
     const wOf = x => x.length*6.3 + 10;
@@ -1443,7 +1459,7 @@ function rowSVG(k, xs, t0, t1){
     // time left in the day: until today's Wind down milestone (or Sleep if the plan has none); after midnight still counts as today
     const bedIt = plan.find(it => /wind/i.test(it.name)) || plan.find(it => BED_RX.test(it.name)), bedM = bedIt ? (toMin(bedIt.t) < 720 ? toMin(bedIt.t) + 1440 : toMin(bedIt.t)) : null;
     const toBedM = bedM !== null && bedM > nm && (!next || next.id !== bedIt.id) ? bedM - nm : null;
-    const tipTxt = next ? `${next.name} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today';
+    const tipTxt = next ? `${dn(next.name)} is planned for ${fmt12(toMin(next.t))}` : 'No more milestones today';
     // now: a soft glow band with a solid bright line through it
     s += `<line x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="6" stroke-opacity=".08" stroke-linecap="round"/>`;
     s += `<line class="nowline" x1="${x}" y1="10" x2="${x}" y2="${ROW_H-4}" stroke="var(--now)" stroke-width="2" stroke-opacity=".85" stroke-linecap="round"/>`;
@@ -1453,8 +1469,8 @@ function rowSVG(k, xs, t0, t1){
     // two pills: time to the next milestone, and time left until Wind down. Sized after render (layoutNowPills).
     const pill = (cls, big, rest, tip) => `<g class="npill ${cls}"><title>${esc(tip)}</title><rect y="6" height="24" rx="12"/><text y="22.5"><tspan class="nb">${esc(big)}</tspan><tspan class="nr">${esc(rest)}</tspan></text></g>`;
     s += `<g class="nowpills" data-x="${x}" data-max="${W - R}">`;
-    s += next ? pill('a', hm(left), ` to ${next.name}`, tipTxt) : pill('a', 'now', '', tipTxt);
-    if(toBedM !== null) s += pill('w', hm(toBedM), ` to ${bedIt.name}`, `${bedIt.name} at ${fmt12(toMin(bedIt.t))}: time left in your day`);
+    s += next ? pill('a', hm(left), ` to ${dn(next.name)}`, tipTxt) : pill('a', 'now', '', tipTxt);
+    if(toBedM !== null) s += pill('w', hm(toBedM), ` to ${dn(bedIt.name)}`, `${dn(bedIt.name)} at ${fmt12(toMin(bedIt.t))}: time left in your day`);
     s += `</g>`; } }
 
   s += sleepBandSVG(k, xs, t0, t1);
@@ -1502,7 +1518,7 @@ function rowSVG(k, xs, t0, t1){
   let lblX = -Infinity, lblRow = 0;   // stagger late labels that would overlap the previous one
   nodes.forEach(n=>{
     const {it,e,px,ax,ay,color} = n;
-    let tip = `${it.name} · planned start ${fmt12(toMin(it.t))}`;
+    let tip = `${dn(it.name)} · planned start ${fmt12(toMin(it.t))}`;
     if(e.k==='ok') tip += ` · started ${fmt12(e.at)}${afterMidnight(e.at)}`;
     if(e.k==='late') tip += ` · started ${fmt12(e.at)}${afterMidnight(e.at)} (${fmtLate(e.d)} late)`;
     if(e.k==='miss') tip += ' · missed';
@@ -1595,7 +1611,7 @@ function leftTodayHTML(k){
   if(!ks.length) return '';
   const fm = m => m >= 60 ? `${Math.floor(m/60)}h ${String(m%60).padStart(2,'0')}m` : `${m}m`;
   return `<div class="leftrow" aria-label="Planned time left today"><span class="lrlbl">Left today</span>${ks.map(([kd, g]) =>
-    `<span class="lrchip${kd === cur ? ' cur' : ''}" style="--c:${kindColor(kd)}" title="${esc(kd)}: ${fm(g.m)} planned for the rest of today, in ${g.n} block${g.n === 1 ? '' : 's'}${kd === cur ? ' (one is on now)' : ''}"><i></i>${esc(kd)} <b>${fm(g.m)}</b>${g.n > 1 ? `<small>×${g.n}</small>` : ''}</span>`).join('')}</div>`;
+    `<span class="lrchip${kd === cur ? ' cur' : ''}" style="--c:${kindColor(kd)}" title="${esc(dk(kd))}: ${fm(g.m)} planned for the rest of today, in ${g.n} block${g.n === 1 ? '' : 's'}${kd === cur ? ' (one is on now)' : ''}"><i></i>${esc(dk(kd))} <b>${fm(g.m)}</b>${g.n > 1 ? `<small>×${g.n}</small>` : ''}</span>`).join('')}</div>`;
 }
 function layoutNowPills(){
   document.querySelectorAll('.nowpills').forEach(g => {
@@ -1655,7 +1671,7 @@ function openPop(k, id, anchor){
   const defT = entry && entry.t ? entry.t : (isToday && nm>pm ? toHHMM(nm) : it.t);
   let cur = 'Not logged yet';
   if(entry){ const e = evalItem(it, entry); cur = e.k==='miss' ? 'Logged as missed (didn’t start)' : e.k==='ok' ? `Started on time at ${fmt12(e.at)}${afterMidnight(e.at)}` : `Started ${fmtLate(e.d)} late at ${fmt12(e.at)}${afterMidnight(e.at)}`; }
-  pop.innerHTML = `<h3 id="popTitle">${esc(it.name)}</h3>
+  pop.innerHTML = `<h3 id="popTitle">${esc(dn(it.name))}</h3>
     <div class="meta">Planned start ${fmt12(pm)} · ${esc(prettyDate(k))}<br>${cur}</div>
     <div class="grid">
       <button data-a="ontime" class="b-ok">Started on time</button>
@@ -1810,8 +1826,8 @@ function genRun(){
   genOut = g.list;
   warnEl.innerHTML = [...warns, ...g.warn].map(w => `<div>${esc(w)}</div>`).join('');
   const tot = {}; g.list.forEach(x => { if(/^(wind|sleep)/i.test(x.name)) return; const kd = kindOf(x.name); tot[kd] = (tot[kd] || 0) + x.len; });
-  sum.innerHTML = Object.entries(tot).sort((a,b) => b[1] - a[1]).map(([kd, m]) => `<span class="lrchip" style="--c:${kindColor(kd)}"><i></i>${esc(kd)} <b>${fmtMins(m)}</b></span>`).join('');
-  list.innerHTML = g.list.map(x => `<li style="--c:${kindColor(kindOf(x.name))}"><span class="gt">${fmt12(x.t)}</span><i></i><span class="gn">${esc(x.name)}</span><span class="gl">${x.len ? fmtMins(x.len) : ''}</span></li>`).join('');
+  sum.innerHTML = Object.entries(tot).sort((a,b) => b[1] - a[1]).map(([kd, m]) => `<span class="lrchip" style="--c:${kindColor(kd)}"><i></i>${esc(dk(kd))} <b>${fmtMins(m)}</b></span>`).join('');
+  list.innerHTML = g.list.map(x => `<li style="--c:${kindColor(kindOf(x.name))}"><span class="gt">${fmt12(x.t)}</span><i></i><span class="gn">${esc(dn(x.name))}</span><span class="gl">${x.len ? fmtMins(x.len) : ''}</span></li>`).join('');
   try{ localStorage.setItem(GEN_KEY, JSON.stringify({spec: document.getElementById('genSpec').value, F, M: +document.getElementById('genM').value, R: +document.getElementById('genR').value})); }catch(e){}
 }
 function openGen(k){
@@ -2049,13 +2065,42 @@ try{ const pm = localStorage.getItem('daytracks.push'); if(pm) document.getEleme
 document.getElementById('pushMode').addEventListener('change', ev => { try{ localStorage.setItem('daytracks.push', ev.target.checked ? 'on' : 'off'); }catch(e){} });
 // Colour per kind of milestone, so the same kind looks the same everywhere in the editor.
 // "Focus 3" → Focus. Older days named these blocks "Work", so they count as Focus too.
+/* ---------- name themes: only what you SEE changes ----------
+   Templates, logs, stats and every rule (Wind down and Sleep stay fixed, sleep hours, alerts…) keep using
+   the original names. A theme just shows "Focus 3" as "Deep 3", "Wind down" as "Reflect", and so on. */
+const NAME_THEMES = {
+  original: {label: 'Original names'},
+  strong: {label: 'Strong Mind 🧠', wake: 'Rise', yoga: 'Yoga', focus: 'Deep', meds: 'Clear', rx: 'Breathe', breakfast: 'Nourish', lunch: 'Refuel', workout: 'Forge', dinpers: 'Connect', guitar: 'Guitar', comm: 'Voice', wind: 'Reflect', sleep: 'Lights off'},
+  lockin: {label: 'Lock-In 🔒', wake: 'Ignite', yoga: 'Prime', focus: 'Lock', meds: 'Reset', rx: 'Release', breakfast: 'Fuel', lunch: 'Recharge', workout: 'Grind', dinpers: 'Unplug', guitar: 'Play', comm: 'Speak', wind: 'Power down', sleep: 'Recover'},
+  samurai: {label: 'Samurai ⚔️', wake: 'Mezame', yoga: 'Junbi', focus: 'Kata', meds: 'Mokuso', rx: 'Ma', breakfast: 'Asa-meshi', lunch: 'Hiru-meshi', workout: 'Keiko', dinpers: 'Bansan', guitar: 'Biwa', comm: 'Kotoba', wind: 'Sayonara', sleep: 'Nemuri'},
+  zen: {label: 'Zen 🪷', wake: 'Awaken', yoga: 'Flow', focus: 'Path', meds: 'Zazen', rx: 'Breath', breakfast: 'Morning bowl', lunch: 'Midday bowl', workout: 'Fire', dinpers: 'Tea', guitar: 'Bell', comm: 'Koan', wind: 'Sunset', sleep: 'Silence'},
+  mission: {label: 'Mission 🚀', wake: 'Launch', yoga: 'Calibrate', focus: 'Orbit', meds: 'Sync', rx: 'Coast', breakfast: 'Fuel 1', lunch: 'Fuel 2', workout: 'Thrust', dinpers: 'Dock', guitar: 'Signal', comm: 'Relay', wind: 'Descent', sleep: 'Landing'},
+  military: {label: 'Military 🎖️', wake: 'Reveille', yoga: 'PT', focus: 'Op', meds: 'Recon', rx: 'At ease', breakfast: 'Rations 1', lunch: 'Rations 2', workout: 'Drill', dinpers: 'Mess', guitar: 'Bugle', comm: 'Radio', wind: 'Stand down', sleep: 'Lights out'},
+  mma: {label: 'MMA 🥊', wake: 'Weigh-in', yoga: 'Stretch', focus: 'Round', meds: 'Corner', rx: 'Bell', breakfast: 'Fuel up', lunch: 'Cut', workout: 'Sparring', dinpers: 'Recovery', guitar: 'Walkout song', comm: 'Press conference', wind: 'Decision', sleep: 'Knockout'},
+  stoic: {label: 'Stoic 🏛️', wake: 'Dawn reflection', yoga: 'Askesis', focus: 'Virtue', meds: 'Logos', rx: 'Pause', breakfast: 'Bread', lunch: 'Agora', workout: 'Gymnasium', dinpers: 'Symposium', guitar: 'Lyre', comm: 'Rhetoric', wind: 'Evening review', sleep: 'Rest'},
+  nature: {label: 'Nature 🌿', wake: 'Dawn', yoga: 'Bamboo', focus: 'Deep', meds: 'Still', rx: 'Breeze', breakfast: 'Harvest', lunch: 'Noon', workout: 'Storm', dinpers: 'Hearth', guitar: 'Song', comm: 'Echo', wind: 'Dusk', sleep: 'Night'},
+  short: {label: 'Short tags', wake: 'WU', yoga: 'YG', focus: 'F', meds: 'MD', rx: 'RX', breakfast: 'BF', lunch: 'LN', workout: 'WO', dinpers: 'DP', guitar: 'GT', comm: 'CM', wind: 'WD', sleep: 'SL'}
+};
+const THEME_KEYS = [['wake', /^wake( up)?$/i], ['yoga', /^yoga$/i], ['focus', /^(focus|f|work( block)?)$/i], ['meds', /^(meds?|meditation)$/i], ['rx', /^(rx|rest|relax)$/i],
+  ['breakfast', /^breakfast$/i], ['lunch', /^lunch$/i], ['workout', /^workout$/i], ['dinpers', /^(dinpers|dinner)$/i], ['guitar', /^guitar$/i], ['comm', /^comm$/i],
+  ['wind', /^wind ?down$/i], ['sleep', /^sleep$/i]];
+function nameTheme(){ return NAME_THEMES[state.nameTheme] ? state.nameTheme : 'original'; }
+// display name of a milestone: "Focus 3" / "F3" → "Deep 3" with the Strong Mind theme
+function dn(name){
+  const th = NAME_THEMES[nameTheme()]; if(!name || nameTheme() === 'original') return name;
+  const m = String(name).match(/^(.*?)\s*(\d+)$/), base = (m ? m[1] : name).trim(), num = m ? m[2] : '';
+  const key = (THEME_KEYS.find(([, r]) => r.test(base)) || [])[0];
+  return key && th[key] ? th[key] + (num ? ' ' + num : '') : name;
+}
+// display name of a kind (Focus, Meds…)
+const dk = k => dn(k);
 function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim() || 'Unnamed'; return /^(work( block)?|f)$/i.test(k) ? 'Focus' : /^meditation$/i.test(k) ? 'Meds' : k; }   // "F3" is Focus too   // older names count with the new ones
 function kindColor(k){
   const n = k.toLowerCase();
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
   if(/focus|work|study|deep|guitar|music|piano|practi|code|coding|writ|learn|read/.test(n)) return '#5B6CF0';   // anything you do with focus
   if(/medit|^meds?\b|breath|pray/.test(n)) return '#A15BDB';
-  if(/breakfast|lunch|dinner|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
+  if(/breakfast|lunch|dinner|dinpers|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
   if(/rest|break|nap|walk|relax|^rx\b/.test(n)) return '#1FA898';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
   if(/sleep|wind|bed/.test(n)) return '#5A6488';
@@ -2064,6 +2109,7 @@ function kindColor(k){
   return ['#2E9BD6','#C058C9','#3BAA6E','#D4A106','#E8913A','#6C63FF'][h % 6];
 }
 function renderPlanSummary(){
+  renderThemeBox();
   const its = draft.items, el = document.getElementById('planSummary'); if(!its.length){ el.innerHTML = ''; return; }
   const sorted = [...its].sort((a,b) => toMin(a.t) - toMin(b.t)), first = toMin(sorted[0].t), last = toMin(sorted[sorted.length-1].t), span = Math.max(1, last - first);
   const by = {}, segs = [];
@@ -2073,7 +2119,7 @@ function renderPlanSummary(){
   const ks = kindStats(30);
   const legend = kinds.map(([k,m]) => { const st = ks[k];
     const perf = st ? `<span class="dkperf"><span class="kstack mini"><i class="ok" style="flex:${st.ok}"></i><i class="late" style="flex:${st.late}"></i><i class="miss" style="flex:${st.miss}"></i></span><strong>${pct(st.ok,st.n)}%</strong> on time${st.late ? ` · avg +${fmtLate(Math.round(st.lateSum/st.late))}` : ''}${st.miss ? ` · ${st.miss} missed` : ''}</span>` : '<span class="dkperf note">not logged yet</span>';
-    return `<div class="dk" style="--c:${kindColor(k)}"><span class="dkdot"></span><span class="dkname">${esc(k)}</span><span class="dktime">${fmtHM(m)}</span><span class="dkpct">${Math.round(m/span*100)}%</span><span class="dkbar"><i style="width:${m/kinds[0][1]*100}%"></i></span>${perf}</div>`; }).join('');
+    return `<div class="dk" style="--c:${kindColor(k)}"><span class="dkdot"></span><span class="dkname">${esc(dk(k))}</span><span class="dktime">${fmtHM(m)}</span><span class="dkpct">${Math.round(m/span*100)}%</span><span class="dkbar"><i style="width:${m/kinds[0][1]*100}%"></i></span>${perf}</div>`; }).join('');
   el.innerHTML = `<div class="dhead"><strong>${fmt12(first)} – ${fmt12(last)}</strong><span class="note">${fmtHM(span)} · ${its.length} milestones · drag a block’s right edge to resize, drag it away to delete, click it to edit or add</span>
       <span class="dzoom" role="group" aria-label="Zoom the plan"><button type="button" data-dz="out" aria-label="Zoom out" title="Zoom out (Ctrl + wheel)">−</button><span id="dzLbl">${Math.round(dedZoom*100)}%</span><button type="button" data-dz="in" aria-label="Zoom in" title="Zoom in (Ctrl + wheel)">+</button><button type="button" data-dz="fit" title="Show the whole day">Fit</button></span></div>
     <div class="dedit" id="dedit"></div><div class="dhint" id="dhint" aria-live="polite"></div><div class="dpanel" id="dpanel"></div>
@@ -2126,9 +2172,9 @@ function drawDayEdit(its, opts){
   if(nm >= sc.first && nm <= sc.first + sc.span) h += `<i class="dnow" style="left:${pct(nm)}%"></i><span class="dnowlbl${X(nm) > W - 70 ? ' flip' : ''}" style="left:${pct(nm)}%">now ${fmt12(nm)}</span>`;
   // milestone names above, stacked on up to 3 rows so they don't overlap
   const ends = [-1e9, -1e9, -1e9];
-  its.forEach(it => { const x = X(toMin(it.t)), nm = it.name || 'Unnamed', w = nm.length*6.7 + 8, flip = x + w > W;   // near the right edge: text sits left of its mark
+  its.forEach(it => { const x = X(toMin(it.t)), nm = it.name || 'Unnamed', w = dn(nm).length*6.7 + 8, flip = x + w > W;   // near the right edge: text sits left of its mark
     const lx = flip ? x - w : x, row = ends.findIndex(e => e < lx - 2); if(row < 0) return; ends[row] = flip ? x + 2 : x + w;
-    h += `<span class="dname${it.id === dedSel ? ' sel' : ''}${flip ? ' flip' : ''}" style="left:${pct(toMin(it.t))}%;top:${(2 - row)*16}px">${esc(nm)}</span>`; });
+    h += `<span class="dname${it.id === dedSel ? ' sel' : ''}${flip ? ' flip' : ''}" style="left:${pct(toMin(it.t))}%;top:${(2 - row)*16}px">${esc(dn(nm))}</span>`; });
   // the blocks
   for(let i = 0; i < its.length - 1; i++){
     const a = toMin(its[i].t), b = toMin(its[i+1].t), wpx = X(b) - X(a), c = kindColor(kindOf(its[i].name));
@@ -2754,6 +2800,18 @@ function renderAreaStats(mode){
         <div class="at"><b>${fmtHM(g.secs/60)}</b><small>${Math.round(pct)}%</small></div>
         <div class="am">${g.n} session${g.n === 1 ? '' : 's'} · avg ${fmtHM(g.secs/g.n/60)} · longest ${fmtHM(g.longest/60)}${mode !== 'today' ? ` · on ${g.days.size} day${g.days.size === 1 ? '' : 's'}` : ''} · last ${ago(all.last)} · all time ${fmtHM(all.secs/60)}</div></div>`; }).join('')}</div>`;
 }
+// name theme picker (Setup)
+const THEME_ROWS = [['wake','Wake up'],['yoga','Yoga'],['focus','Focus 1'],['meds','Meds'],['rx','Rx'],['breakfast','Breakfast'],['lunch','Lunch'],['workout','Workout'],['dinpers','DinPers'],['guitar','Guitar'],['comm','Comm'],['wind','Wind down'],['sleep','Sleep']];
+function renderThemeBox(){
+  const sel = document.getElementById('themeSel'); if(!sel) return;
+  if(!sel.options.length) sel.innerHTML = Object.entries(NAME_THEMES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
+  sel.value = nameTheme();
+  document.getElementById('themeGrid').innerHTML = THEME_ROWS.map(([key, orig]) => { const shown = dn(orig);
+    return `<div class="tg" style="--c:${kindColor(kindOf(orig))}"><i></i><span class="tgo">${esc(orig)}</span><span class="tga">→</span><strong>${esc(shown)}</strong></div>`; }).join('');
+}
+document.getElementById('themeSel').addEventListener('change', ev => {
+  state.nameTheme = ev.target.value; saveDoc('templates'); renderThemeBox(); render(); renderPlan(); try{ renderInsights(); }catch(e){}
+});
 /* flow trend chart */
 function trendData(mode){
   const tk = todayKey(), today = fromKey(tk);
@@ -3452,7 +3510,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.30.1';
+const APP_VERSION = '2026.12.30.2';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
@@ -3487,7 +3545,7 @@ function checkMilestoneAlerts(){
     // a background tab may only be checked once a minute, so accept anything from 75s before to 30s after the start
     if(left <= -30 || left > 75 || log[it.id] || sent.ids.includes(it.id)) return;
     const next = plan[i+1], len = next ? toMin(next.t) - toMin(it.t) : null;
-    const title = left > 20 ? `${it.name} in 1 minute` : `${it.name} starts now`;
+    const title = left > 20 ? `${dn(it.name)} in 1 minute` : `${dn(it.name)} starts now`;
     fireAlert(title, `Starts at ${fmt12(toMin(it.t))}${len ? ` · ${fmtMins(len)} block` : ''}`, alertMeta(tk, it, plan));
     sent.ids.push(it.id);
   });
@@ -3666,7 +3724,7 @@ try{ const q = new URLSearchParams(location.search); if(q.get('na') && q.get('k'
 document.getElementById('alertTest').onclick = () => {
   const tk = todayKey(), plan = [...planFor(tk)].sort((a,b) => toMin(a.t) - toMin(b.t)), nm = nowMin(), it = plan.find(x => toMin(x.t) > nm);
   if(!it){ fireAlert('Test alert', 'If you can see this as a desktop notification, milestone alerts will reach you.', {emoji: '🔔', kicker: 'Test'}); return; }
-  fireAlert(`Test: ${it.name} in 1 minute`, 'This is how milestone alerts look. If you can see it as a desktop notification, they will reach you.', {...alertMeta(tk, it, plan), id: null});
+  fireAlert(`Test: ${dn(it.name)} in 1 minute`, 'This is how milestone alerts look. If you can see it as a desktop notification, they will reach you.', {...alertMeta(tk, it, plan), id: null});
 };
 // details shared by the card and the system notification
 function alertMeta(k, it, plan){
@@ -3676,10 +3734,10 @@ function alertMeta(k, it, plan){
   const bedIt = plan.find(x => /wind/i.test(x.name)) || plan.find(x => BED_RX.test(x.name));
   let bedM = bedIt ? toMin(bedIt.t) : null; if(bedM !== null && bedM < 720) bedM += 1440;
   const hm = m => m >= 60 ? Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m' : m+'m';
-  const toBed = bedIt && bedIt.id !== it.id && bedM > nm ? `${hm(bedM - nm)} to ${bedIt.name}` : '';
+  const toBed = bedIt && bedIt.id !== it.id && bedM > nm ? `${hm(bedM - nm)} to ${dn(bedIt.name)}` : '';
   const emoji = kindEmoji(it.name), kicker = `Up next · ${fmt12(toMin(it.t))}`;
-  const chips = []; if(next) chips.push({t: `then ${next.name} at ${fmt12(toMin(next.t))}`}); if(toBed) chips.push({t: '⏳ ' + toBed, cls: 'w'});
-  return {k, id: it.id, emoji, kicker, chips, image: notifImage({emoji, kicker, name: it.name, progress, toBed})};
+  const chips = []; if(next) chips.push({t: `then ${dn(next.name)} at ${fmt12(toMin(next.t))}`}); if(toBed) chips.push({t: '⏳ ' + toBed, cls: 'w'});
+  return {k, id: it.id, emoji, kicker, chips, image: notifImage({emoji, kicker, name: dn(it.name), progress, toBed})};
 }
 const _sync = syncAlertBtn;
 syncAlertBtn = function(){ _sync(); document.getElementById('alertTest').hidden = !(alertsOn() && canNotify() && Notification.permission === 'granted'); };
@@ -3729,8 +3787,8 @@ function renderInsights(){
     card('Good-day streak', plDays(streak), 'in a row at 70% or better') +
     card('Started on time', pct(ok, ev.length) + '%', `${ok} of ${ev.length} logged · ${miss} missed`) +
     card('Typical delay', lates.length ? fmtLate(med) : '–', lates.length ? `median when late (${lates.length} times)` : 'never late') +
-    (best ? card('Most reliable', esc(best[0]), `${pct(best[1].ok,best[1].n)}% on time`) : '') +
-    (worst && worst !== best ? card('Needs attention', esc(worst[0]), `${pct(worst[1].ok,worst[1].n)}% on time · ${worst[1].miss} missed`) : '');
+    (best ? card('Most reliable', esc(dk(best[0])), `${pct(best[1].ok,best[1].n)}% on time`) : '') +
+    (worst && worst !== best ? card('Needs attention', esc(dk(worst[0])), `${pct(worst[1].ok,worst[1].n)}% on time · ${worst[1].miss} missed`) : '');
   // daily on-track bars
   document.getElementById('insDays').innerHTML = `<div class="dsbars">${dayList.map(d => { const sc = d.st && d.st.score !== null ? d.st.score : null, b = band(sc);
     return `<div class="dsb" title="${esc(prettyDate(d.k))}: ${sc === null ? 'nothing logged' : sc + '% on track'}"><span class="dsbar s-${b}" style="height:${sc === null ? 2 : Math.max(4, sc)}%"></span></div>`; }).join('')}</div>
@@ -3738,7 +3796,7 @@ function renderInsights(){
   // by kind: stacked on time / late / missed
   const allKinds = Object.entries(ks).sort((a,b) => b[1].n - a[1].n);
   document.getElementById('insKinds').innerHTML = allKinds.map(([k,s]) => `<div class="kr" style="--c:${kindColor(k)}">
-      <span class="kname"><span class="dkdot"></span>${esc(k)}</span>
+      <span class="kname"><span class="dkdot"></span>${esc(dk(k))}</span>
       <span class="kstack" title="${s.ok} on time, ${s.late} late, ${s.miss} missed"><i class="ok" style="flex:${s.ok}"></i><i class="late" style="flex:${s.late}"></i><i class="miss" style="flex:${s.miss}"></i></span>
       <span class="kinfo"><strong>${pct(s.ok,s.n)}%</strong> on time${s.late ? ` · avg +${fmtLate(Math.round(s.lateSum/s.late))}` : ''}${s.miss ? ` · ${s.miss} missed` : ''} <span class="note">(${s.n})</span></span></div>`).join('');
   // by weekday
