@@ -2070,20 +2070,20 @@ document.getElementById('pushMode').addEventListener('change', ev => { try{ loca
    the original names. A theme just shows "Focus 3" as "Deep 3", "Wind down" as "Reflect", and so on. */
 const NAME_THEMES = {
   original: {label: 'Original names'},
-  strong: {label: 'Strong Mind 🧠', wake: 'Rise', yoga: 'Yoga', focus: 'Deep', meds: 'Clear', rx: 'Breathe', breakfast: 'Nourish', lunch: 'Refuel', workout: 'Forge', dinpers: 'Connect', guitar: 'Guitar', comm: 'Voice', wind: 'Reflect', sleep: 'Lights off'},
-  lockin: {label: 'Lock-In 🔒', wake: 'Ignite', yoga: 'Prime', focus: 'Lock', meds: 'Reset', rx: 'Release', breakfast: 'Fuel', lunch: 'Recharge', workout: 'Grind', dinpers: 'Unplug', guitar: 'Play', comm: 'Speak', wind: 'Power down', sleep: 'Recover'},
-  samurai: {label: 'Samurai ⚔️', wake: 'Mezame', yoga: 'Junbi', focus: 'Kata', meds: 'Mokuso', rx: 'Ma', breakfast: 'Asa-meshi', lunch: 'Hiru-meshi', workout: 'Keiko', dinpers: 'Bansan', guitar: 'Biwa', comm: 'Kotoba', wind: 'Sayonara', sleep: 'Nemuri'},
-  zen: {label: 'Zen 🪷', wake: 'Awaken', yoga: 'Flow', focus: 'Path', meds: 'Zazen', rx: 'Breath', breakfast: 'Morning bowl', lunch: 'Midday bowl', workout: 'Fire', dinpers: 'Tea', guitar: 'Bell', comm: 'Koan', wind: 'Sunset', sleep: 'Silence'},
-  mission: {label: 'Mission 🚀', wake: 'Launch', yoga: 'Calibrate', focus: 'Orbit', meds: 'Sync', rx: 'Coast', breakfast: 'Fuel 1', lunch: 'Fuel 2', workout: 'Thrust', dinpers: 'Dock', guitar: 'Signal', comm: 'Relay', wind: 'Descent', sleep: 'Landing'},
-  military: {label: 'Military 🎖️', wake: 'Reveille', yoga: 'PT', focus: 'Op', meds: 'Recon', rx: 'At ease', breakfast: 'Rations 1', lunch: 'Rations 2', workout: 'Drill', dinpers: 'Mess', guitar: 'Bugle', comm: 'Radio', wind: 'Stand down', sleep: 'Lights out'},
-  mma: {label: 'MMA 🥊', wake: 'Weigh-in', yoga: 'Stretch', focus: 'Round', meds: 'Corner', rx: 'Bell', breakfast: 'Fuel up', lunch: 'Cut', workout: 'Sparring', dinpers: 'Recovery', guitar: 'Walkout song', comm: 'Press conference', wind: 'Decision', sleep: 'Knockout'},
-  stoic: {label: 'Stoic 🏛️', wake: 'Dawn reflection', yoga: 'Askesis', focus: 'Virtue', meds: 'Logos', rx: 'Pause', breakfast: 'Bread', lunch: 'Agora', workout: 'Gymnasium', dinpers: 'Symposium', guitar: 'Lyre', comm: 'Rhetoric', wind: 'Evening review', sleep: 'Rest'},
-  nature: {label: 'Nature 🌿', wake: 'Dawn', yoga: 'Bamboo', focus: 'Deep', meds: 'Still', rx: 'Breeze', breakfast: 'Harvest', lunch: 'Noon', workout: 'Storm', dinpers: 'Hearth', guitar: 'Song', comm: 'Echo', wind: 'Dusk', sleep: 'Night'},
-  short: {label: 'Short tags', wake: 'WU', yoga: 'YG', focus: 'F', meds: 'MD', rx: 'RX', breakfast: 'BF', lunch: 'LN', workout: 'WO', dinpers: 'DP', guitar: 'GT', comm: 'CM', wind: 'WD', sleep: 'SL'}
+  strong: {label: 'Strong Mind 🧠', wake: 'Rise', yoga: 'Yoga', focus: 'Deep', meds: 'Clear', rx: 'Breathe', breakfast: 'Nourish', lunch: 'Refuel', workout: 'Forge', dinpers: 'Connect', guitar: 'Guitar', comm: 'Voice', wind: 'Reflect', sleep: 'Lights off', commute: 'Journey', ready: 'Prepare'},
+  lockin: {label: 'Lock-In 🔒', wake: 'Ignite', yoga: 'Prime', focus: 'Lock', meds: 'Reset', rx: 'Release', breakfast: 'Fuel', lunch: 'Recharge', workout: 'Grind', dinpers: 'Unplug', guitar: 'Play', comm: 'Speak', wind: 'Power down', sleep: 'Recover', commute: 'Transit', ready: 'Gear up'},
+  samurai: {label: 'Samurai ⚔️', wake: 'Mezame', yoga: 'Junbi', focus: 'Kata', meds: 'Mokuso', rx: 'Ma', breakfast: 'Asa-meshi', lunch: 'Hiru-meshi', workout: 'Keiko', dinpers: 'Bansan', guitar: 'Biwa', comm: 'Kotoba', wind: 'Sayonara', sleep: 'Nemuri', commute: 'Tabi', ready: 'Shitaku'},
+  zen: {label: 'Zen 🪷', wake: 'Awaken', yoga: 'Flow', focus: 'Path', meds: 'Zazen', rx: 'Breath', breakfast: 'Morning bowl', lunch: 'Midday bowl', workout: 'Fire', dinpers: 'Tea', guitar: 'Bell', comm: 'Koan', wind: 'Sunset', sleep: 'Silence', commute: 'Pilgrimage', ready: 'Gather'},
+  mission: {label: 'Mission 🚀', wake: 'Launch', yoga: 'Calibrate', focus: 'Orbit', meds: 'Sync', rx: 'Coast', breakfast: 'Fuel 1', lunch: 'Fuel 2', workout: 'Thrust', dinpers: 'Dock', guitar: 'Signal', comm: 'Relay', wind: 'Descent', sleep: 'Landing', commute: 'Transfer', ready: 'Suit up'},
+  military: {label: 'Military 🎖️', wake: 'Reveille', yoga: 'PT', focus: 'Op', meds: 'Recon', rx: 'At ease', breakfast: 'Rations 1', lunch: 'Rations 2', workout: 'Drill', dinpers: 'Mess', guitar: 'Bugle', comm: 'Radio', wind: 'Stand down', sleep: 'Lights out', commute: 'Convoy', ready: 'Kit up'},
+  mma: {label: 'MMA 🥊', wake: 'Weigh-in', yoga: 'Stretch', focus: 'Round', meds: 'Corner', rx: 'Bell', breakfast: 'Fuel up', lunch: 'Cut', workout: 'Sparring', dinpers: 'Recovery', guitar: 'Walkout song', comm: 'Press conference', wind: 'Decision', sleep: 'Knockout', commute: 'Road work', ready: 'Hand wraps'},
+  stoic: {label: 'Stoic 🏛️', wake: 'Dawn reflection', yoga: 'Askesis', focus: 'Virtue', meds: 'Logos', rx: 'Pause', breakfast: 'Bread', lunch: 'Agora', workout: 'Gymnasium', dinpers: 'Symposium', guitar: 'Lyre', comm: 'Rhetoric', wind: 'Evening review', sleep: 'Rest', commute: 'Journey', ready: 'Order'},
+  nature: {label: 'Nature 🌿', wake: 'Dawn', yoga: 'Bamboo', focus: 'Deep', meds: 'Still', rx: 'Breeze', breakfast: 'Harvest', lunch: 'Noon', workout: 'Storm', dinpers: 'Hearth', guitar: 'Song', comm: 'Echo', wind: 'Dusk', sleep: 'Night', commute: 'Migration', ready: 'Bloom'},
+  short: {label: 'Short tags', wake: 'WU', yoga: 'YG', focus: 'F', meds: 'MD', rx: 'RX', breakfast: 'BF', lunch: 'LN', workout: 'WO', dinpers: 'DP', guitar: 'GT', comm: 'CM', wind: 'WD', sleep: 'SL', commute: 'CO', ready: 'GR'}
 };
 const THEME_KEYS = [['wake', /^wake( up)?$/i], ['yoga', /^yoga$/i], ['focus', /^(focus|f|work( block)?)$/i], ['meds', /^(meds?|meditation)$/i], ['rx', /^(rx|rest|relax)$/i],
   ['breakfast', /^breakfast$/i], ['lunch', /^lunch$/i], ['workout', /^workout$/i], ['dinpers', /^(dinpers|dinner)$/i], ['guitar', /^guitar$/i], ['comm', /^comm$/i],
-  ['wind', /^wind ?down$/i], ['sleep', /^sleep$/i]];
+  ['wind', /^wind ?down$/i], ['sleep', /^sleep$/i], ['commute', /^commute$/i], ['ready', /^get ready$/i]];
 function nameTheme(){ return NAME_THEMES[state.nameTheme] ? state.nameTheme : 'original'; }
 // display name of a milestone: "Focus 3" / "F3" → "Deep 3" with the Strong Mind theme
 function dn(name){
@@ -2104,6 +2104,7 @@ function kindColor(k){
   if(/rest|break|nap|walk|relax|^rx\b/.test(n)) return '#1FA898';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
   if(/sleep|wind|bed/.test(n)) return '#5A6488';
+  if(/commute|drive|travel|get ready/.test(n)) return '#8A93A6';   // getting there: quiet grey
   if(/wake/.test(n)) return '#C9A227';
   let h = 0; for(const c of n) h = (h*31 + c.charCodeAt(0)) >>> 0;
   return ['#2E9BD6','#C058C9','#3BAA6E','#D4A106','#E8913A','#6C63FF'][h % 6];
@@ -2801,7 +2802,7 @@ function renderAreaStats(mode){
         <div class="am">${g.n} session${g.n === 1 ? '' : 's'} · avg ${fmtHM(g.secs/g.n/60)} · longest ${fmtHM(g.longest/60)}${mode !== 'today' ? ` · on ${g.days.size} day${g.days.size === 1 ? '' : 's'}` : ''} · last ${ago(all.last)} · all time ${fmtHM(all.secs/60)}</div></div>`; }).join('')}</div>`;
 }
 // name theme picker (Setup)
-const THEME_ROWS = [['wake','Wake up'],['yoga','Yoga'],['focus','Focus 1'],['meds','Meds'],['rx','Rx'],['breakfast','Breakfast'],['lunch','Lunch'],['workout','Workout'],['dinpers','DinPers'],['guitar','Guitar'],['comm','Comm'],['wind','Wind down'],['sleep','Sleep']];
+const THEME_ROWS = [['wake','Wake up'],['yoga','Yoga'],['focus','Focus 1'],['meds','Meds'],['rx','Rx'],['breakfast','Breakfast'],['lunch','Lunch'],['workout','Workout'],['dinpers','DinPers'],['guitar','Guitar'],['comm','Comm'],['commute','Commute'],['ready','Get ready'],['wind','Wind down'],['sleep','Sleep']];
 function renderThemeBox(){
   const sel = document.getElementById('themeSel'); if(!sel) return;
   if(!sel.options.length) sel.innerHTML = Object.entries(NAME_THEMES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
@@ -3510,7 +3511,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.30.2';
+const APP_VERSION = '2026.12.30.3';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
