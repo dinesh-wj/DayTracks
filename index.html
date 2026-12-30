@@ -682,6 +682,15 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
 .tg i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
 .tg .tgo{color:var(--muted)}.tg .tga{color:var(--muted);opacity:.6}
 .tg strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.tg{cursor:text}
+.tg .tgin{flex:1;min-width:0;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-weight:700;font-size:13px;padding:2px 6px;border-radius:6px}
+.tg .tgin:hover{border-color:var(--line)}
+.tg .tgin:focus{border-color:var(--c);background:var(--surface);outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 25%,transparent)}
+.tg.edited .tgin{color:var(--accent)}
+.tg.edited::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.themefoot{display:flex;justify-content:flex-end;margin-top:8px}
+.themefoot [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -832,8 +841,9 @@ footer{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,tr
   <section class="planbox themebox" aria-labelledby="themeTitle">
     <div class="themehead"><h2 id="themeTitle">Name theme</h2>
       <select id="themeSel" aria-label="Name theme"></select></div>
-    <p class="note">Changes only the names you see on the timeline, in alerts and in stats. Your templates keep their real names, and everything works the same.</p>
+    <p class="note">Changes only the names you see on the timeline, in alerts and in stats. Your templates keep their real names, and everything works the same. Click any name to make it your own.</p>
     <div class="themegrid" id="themeGrid"></div>
+    <div class="themefoot"><button type="button" id="themeReset" class="mini" hidden>Restore this theme’s names</button></div>
   </section>
   <section class="planbox" aria-labelledby="planTitle">
     <div class="planhead">
@@ -1114,6 +1124,7 @@ function loadLocal(){
       if(v && v.focusV) state.focusV = v.focusV;
       if(v && v.medsV) state.medsV = v.medsV;
       if(v && v.nameTheme) state.nameTheme = v.nameTheme;
+      if(v && v.themeEdits) state.themeEdits = v.themeEdits;
       if(v && Array.isArray(v.areas)) state.areas = v.areas;
       else if(v && Array.isArray(v.plan)){ state.templates = [{id:'t-default', name:'Default', items: v.plan}]; state.defaultTpl = 't-default'; state.tplU = 1; } // older single-plan version
       if(v && v.days) state.days = v.days;
@@ -1143,7 +1154,7 @@ function statusDefault(){
   setStatus(msg); renderSync();
 }
 
-const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, medsV: state.medsV || 0, nameTheme: state.nameTheme || 'original', areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
+const docBody = key => key === 'life' ? state.life : key === 'flowlive' ? state.live : key === 'templates' ? {list: state.templates, defaultId: state.defaultTpl, sleepTarget: state.sleepTarget || 450, focusV: state.focusV || 0, medsV: state.medsV || 0, nameTheme: state.nameTheme || 'original', themeEdits: state.themeEdits || {}, areas: state.areas || [], _u: state.tplU || 0} : key.startsWith('d-') ? state.days[key.slice(2)] : null;
 
 async function flush(){
   statusDefault();
@@ -1190,7 +1201,7 @@ function applyRemote(key, body){
     if(!Array.isArray(body.list) || !body.list.length) return false;
     if((body._u||0) <= (state.tplU||0) && state.tplU) return false;
     backupTemplates();
-    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(body.medsV) state.medsV = body.medsV; if(body.nameTheme) state.nameTheme = body.nameTheme; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
+    state.templates = body.list; state.defaultTpl = body.defaultId || body.list[0].id; state.tplU = body._u || 0; if(body.sleepTarget) state.sleepTarget = body.sleepTarget; if(body.focusV) state.focusV = body.focusV; if(body.medsV) state.medsV = body.medsV; if(body.nameTheme) state.nameTheme = body.nameTheme; if(body.themeEdits && typeof body.themeEdits === 'object') state.themeEdits = body.themeEdits; if(Array.isArray(body.areas)) state.areas = body.areas; return true;
   }
   if(key === 'life'){
     if((body._u||0) <= ((state.life && state.life._u)||0)) return false;
@@ -2086,11 +2097,14 @@ const THEME_KEYS = [['wake', /^wake( up)?$/i], ['yoga', /^yoga$/i], ['focus', /^
   ['wind', /^wind ?down$/i], ['sleep', /^sleep$/i], ['commute', /^commute$/i], ['ready', /^get ready$/i]];
 function nameTheme(){ return NAME_THEMES[state.nameTheme] ? state.nameTheme : 'original'; }
 // display name of a milestone: "Focus 3" / "F3" → "Deep 3" with the Strong Mind theme
+function themeEdits(t){ return ((state.themeEdits || {})[t || nameTheme()]) || {}; }   // your own changes to a theme's names
+function themeName(key){ const t = nameTheme(), ov = themeEdits(t)[key]; return ov || NAME_THEMES[t][key] || null; }
 function dn(name){
-  const th = NAME_THEMES[nameTheme()]; if(!name || nameTheme() === 'original') return name;
+  if(!name || (nameTheme() === 'original' && !Object.keys(themeEdits()).length)) return name;
   const m = String(name).match(/^(.*?)\s*(\d+)$/), base = (m ? m[1] : name).trim(), num = m ? m[2] : '';
   const key = (THEME_KEYS.find(([, r]) => r.test(base)) || [])[0];
-  return key && th[key] ? th[key] + (num ? ' ' + num : '') : name;
+  const nm = key && themeName(key);
+  return nm ? nm + (num ? ' ' + num : '') : name;
 }
 // display name of a kind (Focus, Meds…)
 const dk = k => dn(k);
@@ -2098,13 +2112,13 @@ function kindOf(name){ const k = (name || 'Unnamed').replace(/\s*\d+$/, '').trim
 function kindColor(k){
   const n = k.toLowerCase();
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';   // before "work", so Workout isn't counted as Work
+  if(/commute|drive|travel|get ready/.test(n)) return '#8A93A6';   // getting there: quiet grey (before "read")
   if(/focus|work|study|deep|guitar|music|piano|practi|code|coding|writ|learn|read/.test(n)) return '#5B6CF0';   // anything you do with focus
   if(/medit|^meds?\b|breath|pray/.test(n)) return '#A15BDB';
   if(/breakfast|lunch|dinner|dinpers|meal|snack|eat/.test(n)) return '#E08B2C';   // before "break", so Breakfast is a meal
   if(/rest|break|nap|walk|relax|^rx\b/.test(n)) return '#1FA898';
   if(/workout|gym|yoga|run|exercise|angamard/.test(n)) return '#E0565B';
   if(/sleep|wind|bed/.test(n)) return '#5A6488';
-  if(/commute|drive|travel|get ready/.test(n)) return '#8A93A6';   // getting there: quiet grey
   if(/wake/.test(n)) return '#C9A227';
   let h = 0; for(const c of n) h = (h*31 + c.charCodeAt(0)) >>> 0;
   return ['#2E9BD6','#C058C9','#3BAA6E','#D4A106','#E8913A','#6C63FF'][h % 6];
@@ -2807,9 +2821,30 @@ function renderThemeBox(){
   const sel = document.getElementById('themeSel'); if(!sel) return;
   if(!sel.options.length) sel.innerHTML = Object.entries(NAME_THEMES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join('');
   sel.value = nameTheme();
-  document.getElementById('themeGrid').innerHTML = THEME_ROWS.map(([key, orig]) => { const shown = dn(orig);
-    return `<div class="tg" style="--c:${kindColor(kindOf(orig))}"><i></i><span class="tgo">${esc(orig)}</span><span class="tga">→</span><strong>${esc(shown)}</strong></div>`; }).join('');
+  const grid = document.getElementById('themeGrid');
+  if(grid.contains(document.activeElement)) return;   // don't redraw under your cursor
+  const t = nameTheme(), ov = themeEdits(t);
+  grid.innerHTML = THEME_ROWS.map(([key, orig]) => { const def = NAME_THEMES[t][key] || orig.replace(/ 1$/, ''), cur = ov[key] || def;
+    return `<label class="tg${ov[key] ? ' edited' : ''}" style="--c:${kindColor(kindOf(orig))}" title="${ov[key] ? 'Your name (theme default: ' + esc(def) + ')' : 'Click to change'}"><i></i><span class="tgo">${esc(orig.replace(/ 1$/, ''))}</span><span class="tga">→</span>
+      <input class="tgin" data-tkey="${key}" value="${esc(cur)}" placeholder="${esc(def)}" maxlength="30" aria-label="Name shown for ${esc(orig.replace(/ 1$/, ''))}"></label>`; }).join('');
+  document.getElementById('themeReset').hidden = !Object.keys(ov).length;
 }
+// edit a themed name: saved per theme, an empty box or the default name removes your change
+document.getElementById('themeGrid').addEventListener('change', ev => {
+  const inp = ev.target.closest('.tgin'); if(!inp) return;
+  const t = nameTheme(), key = inp.dataset.tkey, v = inp.value.trim(), def = NAME_THEMES[t][key] || (THEME_ROWS.find(r => r[0] === key) || [,''])[1].replace(/ 1$/, '');
+  const all = {...(state.themeEdits || {})}, ov = {...(all[t] || {})};
+  if(!v || v === def){ delete ov[key]; inp.value = def; } else ov[key] = v;
+  if(Object.keys(ov).length) all[t] = ov; else delete all[t];
+  state.themeEdits = all; saveDoc('templates');
+  inp.closest('.tg').classList.toggle('edited', !!ov[key]); document.getElementById('themeReset').hidden = !Object.keys(ov).length;
+  render(); try{ renderInsights(); }catch(e){}
+});
+document.getElementById('themeGrid').addEventListener('keydown', ev => { if(ev.key === 'Enter' && ev.target.closest('.tgin')){ ev.preventDefault(); ev.target.blur(); } });
+document.getElementById('themeReset').addEventListener('click', ev => armOrRun(ev.currentTarget, 'Click again to restore', () => {
+  const all = {...(state.themeEdits || {})}; delete all[nameTheme()]; state.themeEdits = all; saveDoc('templates');
+  document.activeElement && document.activeElement.blur(); renderThemeBox(); render(); try{ renderInsights(); }catch(e){}
+}));
 document.getElementById('themeSel').addEventListener('change', ev => {
   state.nameTheme = ev.target.value; saveDoc('templates'); renderThemeBox(); render(); renderPlan(); try{ renderInsights(); }catch(e){}
 });
@@ -3511,7 +3546,7 @@ setInterval(() => { if(todayKey() !== coolDay){ coolDay = todayKey(); renderCool
 
 /* ---------- version ---------- */
 // Bump on every published change: year.month.day.release-that-day
-const APP_VERSION = '2026.12.30.3';
+const APP_VERSION = '2026.12.30.4';
 document.getElementById('verTag').textContent = 'v' + APP_VERSION;
 document.getElementById('verFoot').textContent = 'Day Tracks v' + APP_VERSION;
 
